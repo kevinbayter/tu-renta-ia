@@ -270,7 +270,7 @@ export async function levantarMuiscaFalso(modo: ModoServidor = 'normal'): Promis
         respuesta.end('{}');
       });
     }
-    if (atenderDescarga({ ruta, respuesta, modo, anio: estado.anio, borrador })) {
+    if (atenderDescarga({ ruta, respuesta, modo, anio: estado.anio, borrador: modo === 'ya_firmada' ? BORRADOR_PREVIO : borrador })) {
       return;
     }
     // Icons and the like: an empty 200 is enough; only the src matters.
@@ -340,7 +340,7 @@ async function pdfDelBorrador(borrador: Record<string, string> | null): Promise<
   const pagina = documento.addPage([612, 792]);
   for (const [casilla, valor] of Object.entries(borrador ?? {})) {
     const sitio = CASILLAS_210[casilla];
-    const texto = Number(valor).toLocaleString('en-US');
+    const texto = Number(valor.replace(/,/g, '')).toLocaleString('en-US');
     if (sitio) {
       const x = sitio.xDerecha + 1 - fuente.widthOfTextAtSize(texto, 8);
       pagina.drawText(texto, { x, y: sitio.y + 1, size: 8, font: fuente });

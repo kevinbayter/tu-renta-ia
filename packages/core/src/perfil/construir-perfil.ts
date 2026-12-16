@@ -45,7 +45,10 @@ export interface InsumosPerfil {
  */
 export function construirPerfilFiscal(insumos: InsumosPerfil): PerfilFiscal {
   const { respuestas } = insumos;
-  const bancarios = consolidarPorEntidad(insumos.certificadosBancarios);
+  if (insumos.exogena.anioGravable !== insumos.anioGravable) {
+    throw new Error('La exógena es de otro año gravable. Sustituye el archivo antes de calcular.');
+  }
+  const bancarios = consolidarPorEntidad(insumos.certificadosBancarios.filter((c) => c.anioGravable === insumos.anioGravable));
   const { validos: certificados220 } = revisarCertificados220(insumos.certificados220, insumos.anioGravable);
   return {
     anioGravable: insumos.anioGravable,
@@ -217,7 +220,7 @@ function armarHistorial(
   return {
     declaracionesPrevias: r.declaracionesPrevias,
     impuestoNetoAnioAnterior: r.impuestoNetoAnioAnterior,
-    saldoFavorAnioAnterior: saldoAFavorAnterior(exogena),
+    saldoFavorAnioAnterior: r.imputarSaldoAnterior === 1 ? saldoAFavorAnterior(exogena) : 0,
     anticipoLiquidadoAnioAnterior: r.anticipoLiquidadoAnioAnterior,
   };
 }

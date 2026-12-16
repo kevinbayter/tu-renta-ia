@@ -1,4 +1,4 @@
-import { redondearMil } from '../redondeo';
+import { centesimasUvt, redondearMil, tarifaMarginalEnPesos } from '../redondeo';
 
 import type { ConstantesAnio } from '../constantes/tipos';
 import type { ResultadoDividendos } from '../modelo/resultado';
@@ -47,6 +47,7 @@ export function depurarDividendos(
 
 /** Art. 254-1: 0% hasta 1.090 UVT; 19% marginal sobre el exceso. */
 function calcularDescuento254(rentaCedularDividendos: number, c: ConstantesAnio): number {
-  const umbral = c.dividendos.descuentoUmbralUvt * c.uvt;
-  return redondearMil(Math.max(0, rentaCedularDividendos - umbral) * c.dividendos.descuentoPorcentaje);
+  const base = centesimasUvt(rentaCedularDividendos, c.uvt);
+  const tramo = { desdeUvt: c.dividendos.descuentoUmbralUvt, tarifa: c.dividendos.descuentoPorcentaje, sumarUvt: 0 };
+  return tarifaMarginalEnPesos(base, tramo, c.uvt);
 }

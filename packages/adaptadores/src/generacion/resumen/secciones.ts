@@ -1,3 +1,4 @@
+import { desgloseDeclaracion } from '@turenta/core';
 import type { ResultadoDeclaracion } from '@turenta/motor-fiscal';
 
 import {
@@ -53,7 +54,7 @@ function dibujarTarjetaPortada(lienzo: Lienzo, declarante: DatosDeclarante, resu
 export function paginaResultado(lienzo: Lienzo, resultado: ResultadoDeclaracion): void {
   nuevaPaginaConMarco(lienzo, subtituloDe(resultado));
   tituloSeccion(lienzo, '¿Cómo llegamos a tu resultado?');
-  filasDesglose(resultado).forEach(([clave, valor, destacar], indice) => {
+  desgloseDeclaracion(resultado).forEach(([clave, valor, destacar], indice) => {
     filaTabla(lienzo, clave, pesos(valor), { indice, destacar: destacar ?? false });
   });
   espacio(lienzo, 6);
@@ -70,32 +71,6 @@ export function paginaResultado(lienzo: Lienzo, resultado: ResultadoDeclaracion)
   patrimonio.forEach(([clave, valor], indice) => {
     filaTabla(lienzo, clave, pesos(valor), { indice, destacar: clave === 'Patrimonio líquido' });
   });
-}
-
-function filasDesglose(resultado: ResultadoDeclaracion): [string, number, boolean?][] {
-  const l = resultado.liquidacion;
-  const g = resultado.cedulaGeneral;
-  const p = resultado.cedulaPensiones;
-  const opcionales: [string, number][] = [
-    ['Costos de los arriendos', -g.capital.costosYGastos],
-    ['Ingresos no laborales', g.noLaborales.ingresosBrutos],
-    ['Costos de ingresos no laborales', -g.noLaborales.costosYGastos],
-    ['Pensiones', p.ingresosBrutos],
-    ['Pensiones no gravadas (salud y exenta art. 206-5)', -(p.incrngo + p.rentaExenta)],
-  ];
-  return [
-    ['Ingresos por rentas de trabajo', g.trabajo.ingresosBrutos],
-    ['Ingresos por rentas de capital', g.capital.ingresosBrutos],
-    ...opcionales.filter(([, valor]) => valor !== 0),
-    ['Aportes a salud y pensión (no gravados)', -g.trabajo.incrngo],
-    ['Componente inflacionario (no gravado)', -g.capital.incrngoComponenteInflacionario],
-    ['Rentas exentas y deducciones aplicadas', -g.totalExentasYDeduccionesConFueraDeLimite],
-    ['Renta líquida gravable', g.rentaLiquidaGravable + p.rentaLiquidaGravable, true],
-    ['Impuesto de renta (tabla art. 241 E.T.)', l.impuestoNetoRenta],
-    ['Retenciones que ya te practicaron', -l.retenciones],
-    ['Saldo a favor de años anteriores', -l.saldoFavorAnterior],
-    ['Anticipo para el año siguiente', l.anticipoAnioSiguiente],
-  ];
 }
 
 export function paginaDepuracion(lienzo: Lienzo, resultado: ResultadoDeclaracion): void {
@@ -224,7 +199,7 @@ function dibujarPasoGuia(lienzo: Lienzo, numero: number, texto: string): void {
 
 function pasoFinal(resultado: ResultadoDeclaracion): string {
   if (resultado.liquidacion.saldoAPagar > 0) {
-    return `Genera el recibo 490 y paga ${pesos(resultado.liquidacion.saldoAPagar)} por PSE o en tu banco antes de la fecha límite.`;
+    return `Genera el recibo 490 y paga ${pesos(resultado.liquidacion.saldoAPagar)}. Si el plazo venció, revisa los intereses de mora aplicables al pagar.`;
   }
   return 'No tienes saldo a pagar. Si quieres tu saldo a favor en efectivo, puedes solicitar la devolución ante la DIAN.';
 }

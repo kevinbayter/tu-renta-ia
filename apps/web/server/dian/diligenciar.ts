@@ -14,7 +14,7 @@ import {
   obtenerLimitadorDian,
   obtenerRepositorio,
 } from '@/server/composicion';
-import { liquidarEnServidor } from '@/server/liquidacion';
+import { liquidarEnServidor, mismasCasillas } from '@/server/liquidacion';
 
 import type { DocumentoProcesado } from '@/lib/tipos';
 import type {
@@ -57,6 +57,14 @@ export async function casillasGuardadas(usuarioId: string, titular: string, anio
     (d) => d.titular.identificacion === titular && d.anioGravable === anio,
   );
   const estado = resumen ? ((await repositorio.cargarDeclaracion(usuarioId, resumen.id)) as EstadoGuardado | null) : null;
+  try {
+    return verificarEstado(estado, titular, anio);
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : 'Revisa tus datos antes de presentar.' };
+  }
+}
+
+function verificarEstado(estado: EstadoGuardado | null, titular: string, anio: number): CasillasGuardadas {
   const vistas = estado?.resultado?.casillas;
   if (!estado?.respuestas || !vistas) {
     return { error: 'Primero calcula y guarda la declaración en TuRenta.' };
@@ -65,22 +73,16 @@ export async function casillasGuardadas(usuarioId: string, titular: string, anio
   if (casos.length > 0) {
     return { error: `Declaración incompleta: ${casos.map((c) => c.etiqueta).join('; ')}` };
   }
-  const casillas = recalcular(estado as EstadoGuardado & { respuestas: RespuestasEntrevista }, titular);
+  const insumos = insumosDelEstado({ documentos: estado.documentos ?? [], respuestas: estado.respuestas });
+  if (anio !== insumos.anioGravable) {
+    return { error: 'El año de la declaración no coincide con el de los documentos.' };
+  }
+  const casillas = liquidarEnServidor(insumos, titular).resultado.casillas;
   if (!mismasCasillas(casillas, vistas)) {
     return { error: 'Las cifras cambiaron desde que las revisaste. Vuelve a calcular la declaración y revísala antes de presentarla.' };
   }
   const borrador = estado.borradorDian?.numeroFormulario;
   return borrador ? { casillas, numeroFormulario: borrador } : { casillas };
-}
-
-function recalcular(estado: EstadoGuardado & { respuestas: RespuestasEntrevista }, titular: string): Record<string, number> {
-  const insumos = insumosDelEstado({ documentos: estado.documentos ?? [], respuestas: estado.respuestas });
-  return liquidarEnServidor(insumos, titular, estado.respuestas.seccionalDian).resultado.casillas;
-}
-
-function mismasCasillas(a: Record<string, number>, b: Record<string, number>): boolean {
-  const claves = new Set([...Object.keys(a), ...Object.keys(b)]);
-  return [...claves].every((c) => (a[c] ?? 0) === (b[c] ?? 0));
 }
 
 interface EstadoGuardado {

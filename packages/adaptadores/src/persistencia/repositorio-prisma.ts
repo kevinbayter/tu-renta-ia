@@ -276,8 +276,10 @@ interface FilaDeclaracion {
 
 function aResumen(fila: FilaDeclaracion): DeclaracionResumen {
   const liquidacion = extraerLiquidacion(fila.estado);
+  const seccional = (fila.estado as { respuestas?: { seccionalDian?: unknown } } | null)?.respuestas?.seccionalDian;
   return {
     id: fila.id,
+    ...(typeof seccional === 'string' ? { seccionalDian: seccional } : {}),
     anioGravable: fila.anioGravable,
     titular: {
       nombres: fila.titularNombres,

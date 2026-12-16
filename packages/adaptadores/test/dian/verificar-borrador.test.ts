@@ -38,6 +38,11 @@ describe('verificación antes de firmar', () => {
     expect(casillasQueNoCuadran(esperadas, invertido)).toEqual(['136', '137']);
   });
 
+  it('detecta honorarios y costos inesperados aunque se compensen, y tolera ceros adicionales', () => {
+    const pdf = { ...esperadas, '43': 40_000_000, '45': 40_000_000, '46': 0 };
+    expect(casillasQueNoCuadran(esperadas, pdf)).toEqual(['43', '45']);
+  });
+
   it('no cuadra si falta leer una casilla', () => {
     const sinLa29 = casillasDeLosTextos(enSuSitio({ '136': 1_000_000, '137': 0 }));
     expect(casillasQueNoCuadran(esperadas, sinLa29)).toEqual(['29']);

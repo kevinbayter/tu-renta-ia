@@ -28,6 +28,14 @@ export function liquidarConPresentacion(
   respuestas: RespuestasEntrevista,
   datos: DatosPresentacion | null,
 ): ResultadoDeclaracion {
+  const titular = datos?.identificacion.replace(/\D/g, '');
+  const consultante = exogena.identificacionConsultante?.replace(/\D/g, '');
+  if (consultante && titular && consultante !== titular) {
+    throw new Error('La exógena pertenece a otro titular. Sustituye el archivo antes de calcular.');
+  }
+  if (respuestas.actuacionDian === 'emplazamiento') {
+    throw new Error('La presentación tras un emplazamiento requiere revisión profesional (art. 642).');
+  }
   const aTiempo = liquidarDeclaracion(perfil);
   if (!datos || datos.identificacion.replace(/\D/g, '').length < 2) {
     return aTiempo;
@@ -47,7 +55,7 @@ function presentacionDe(
   return {
     fechaPresentacion: datos.fechaPresentacion,
     fechaVencimiento: fechaVencimiento(datos.identificacion, c, datos.seccionalDian),
-    obligadoADeclarar: estabaObligado(aTiempo, exogena, c.uvt),
+    obligadoADeclarar: respuestas.responsableIva === 1 || estabaObligado(aTiempo, exogena, c.uvt),
     uvtVigente: c.uvtAnioDeclaracion,
     patrimonioLiquidoAnterior: respuestas.patrimonioLiquidoAnterior ?? 0,
     reduccion640: reduccionDe(respuestas),
@@ -72,8 +80,11 @@ function estabaObligado(r: ResultadoDeclaracion, exogena: ExogenaParseada, uvt: 
 
 /** Art. 640: 50% sin la misma infracción en los dos años previos; 75% si fue hace más de un año. */
 function reduccionDe(r: RespuestasEntrevista): PresentacionInput['reduccion640'] {
+  if (r.actuacionDian !== 'ninguna') {
+    return 'ninguna';
+  }
   if (r.extemporaneaUltimosDosAnios === 0) {
     return 'cincuenta';
   }
-  return r.extemporaneaUltimoAnio === 0 ? 'setenta_y_cinco' : 'ninguna';
+  return r.extemporaneaUltimosDosAnios === 1 && r.extemporaneaUltimoAnio === 0 ? 'setenta_y_cinco' : 'ninguna';
 }

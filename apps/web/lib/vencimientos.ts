@@ -28,7 +28,7 @@ export function formatearFechaLarga(iso: string): string {
 
 function aVencimiento(d: DeclaracionResumen, hoy: Date): VencimientoTitular | null {
   try {
-    const fechaIso = fechaVencimiento(d.titular.identificacion, obtenerConstantes(d.anioGravable));
+    const fechaIso = fechaVencimiento(d.titular.identificacion, obtenerConstantes(d.anioGravable), d.seccionalDian);
     return {
       titular: `${d.titular.nombres} ${d.titular.apellidos}`.trim(),
       identificacion: d.titular.identificacion,

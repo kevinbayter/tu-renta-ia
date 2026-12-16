@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Certificado220Extraido } from '@turenta/shared';
 
+import { desgloseDeclaracion } from '../src/declaracion/desglose';
 import { construirPerfilFiscal } from '../src/perfil/construir-perfil';
 import { liquidarConPresentacion } from '../src/perfil/presentacion';
 
@@ -82,11 +83,25 @@ describe('presentación tardía', () => {
 
   it('sin extemporaneidad en los dos años previos se reduce al 50%', () => {
     const plena = liquidar('2026-12-15').casillas['135'] ?? 0;
-    const reducida = liquidar('2026-12-15', { extemporaneaUltimosDosAnios: 0 }).casillas['135'] ?? 0;
+    const reducida = liquidar('2026-12-15', { actuacionDian: 'ninguna', extemporaneaUltimosDosAnios: 0 }).casillas['135'] ?? 0;
     expect(reducida).toBe(Math.max(Math.round(plena / 2 / 1000) * 1000, 524_000));
   });
 
   it('la seccional no cambia el plazo de terminaciones fuera del decreto 1226', () => {
     expect(liquidar('2026-09-17', {}, '05').casillas['135']).toBeGreaterThan(0);
   });
+});
+
+it('incluye los dividendos en la base del resumen y presenta los dos anticipos con signos opuestos', () => {
+  const resultado = liquidar('2026-12-15', {
+    dividendosGravados: 100_000_000,
+    anticipoLiquidadoAnioAnterior: 1_000_000,
+  });
+  const filas = desgloseDeclaracion(resultado);
+  const valores = Object.fromEntries(filas.map(([texto, valor]) => [texto, valor]));
+  expect(valores['Dividendos que entran a la base']).toBe(65_000_000);
+  expect(valores['Renta líquida gravable (111)']).toBe(resultado.casillas['111']);
+  expect(valores['Anticipo liquidado el año anterior']).toBe(-1_000_000);
+  expect(valores['Anticipo para el año siguiente']).toBe(resultado.casillas['133']);
+  expect(valores['Sanción por extemporaneidad (135)']).toBe(resultado.casillas['135']);
 });

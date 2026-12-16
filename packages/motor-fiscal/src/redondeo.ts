@@ -1,9 +1,22 @@
-/**
- * Redondeos del formulario 210 (art. 577 E.T.): valores al múltiplo de mil.
- * `redondearMil` (al más cercano) aplica a las casillas en general.
- * `pisoMil` aplica al impuesto por tabla — comportamiento calibrado contra el
- * caso dorado de referencia AG2025 (ver normativa/ag2025/01-fuentes-normativas.md §reglas).
- */
+import type { RangoTarifa } from './constantes/tipos';
+
+/** Ayuda Renta 2025, hoja «tarifa imporenta». Truncar la base antes de elegir el tramo. */
+export function centesimasUvt(pesos: number, uvt: number): number {
+  return Math.trunc((pesos * 100) / uvt);
+}
+
+/** Las tarifas de los arts. 241 y 254-1 son porcentajes enteros. Truncar el marginal antes de sumar. */
+export function tarifaMarginalEnPesos(
+  baseCentesimas: number,
+  tramo: Pick<RangoTarifa, 'desdeUvt' | 'tarifa' | 'sumarUvt'>,
+  uvt: number,
+): number {
+  const exceso = Math.max(0, baseCentesimas - tramo.desdeUvt * 100);
+  const porcentaje = Math.round(tramo.tarifa * 100);
+  const marginal = Math.trunc((exceso * porcentaje) / 100);
+  return redondearMil(((marginal + tramo.sumarUvt * 100) * uvt) / 100);
+}
+
 export function redondearMil(valor: number): number {
   return Math.round(valor / 1000) * 1000;
 }

@@ -103,8 +103,8 @@ function AvisosDeCompletitud() {
   const exogena = documentos.find((d) => d.tipo === 'exogena');
   const avisos: string[] = [];
   const saldoAnterior = exogena?.tipo === 'exogena' ? saldoAFavorAnterior(exogena.exogena) : 0;
-  if (saldoAnterior > 0 && respuestas.anticipoLiquidadoAnioAnterior > 0) {
-    avisos.push(`Tu exógena ya aplica automáticamente el saldo a favor del año anterior (${formatearPesos(saldoAnterior)}). El campo "anticipo liquidado" (${formatearPesos(respuestas.anticipoLiquidadoAnioAnterior)}) es SOLO para la casilla de anticipo de tu declaración pasada — si pusiste ahí el mismo saldo a favor, déjalo en $0 o se restará dos veces.`);
+  if (saldoAnterior > 0 && respuestas.imputarSaldoAnterior === 1 && respuestas.anticipoLiquidadoAnioAnterior > 0) {
+    avisos.push(`Elegiste aplicar el saldo a favor del año anterior (${formatearPesos(saldoAnterior)}). El campo "anticipo liquidado" (${formatearPesos(respuestas.anticipoLiquidadoAnioAnterior)}) es SOLO para la casilla de anticipo de tu declaración pasada — si pusiste ahí el mismo saldo a favor, déjalo en $0 o se restará dos veces.`);
   }
   const cedulaExogena = exogena?.tipo === 'exogena' ? (exogena.exogena.identificacionConsultante ?? '') : '';
   const cedulaTitular = declarante.identificacion.replace(/\D/g, '');
@@ -263,7 +263,6 @@ async function liquidar(): Promise<ResultadoDeclaracion | { error: string }> {
     return await enviarLiquidacion({
       ...insumosDelEstado(estado),
       identificacion: estado.declarante.identificacion,
-      seccionalDian: estado.respuestas.seccionalDian,
     });
   } catch {
     return { error: 'Error de conexión al calcular.' };
@@ -271,7 +270,7 @@ async function liquidar(): Promise<ResultadoDeclaracion | { error: string }> {
 }
 
 async function enviarLiquidacion(
-  insumos: InsumosPerfil & { identificacion?: string; seccionalDian?: string | undefined },
+  insumos: InsumosPerfil & { identificacion?: string },
 ): Promise<ResultadoDeclaracion | { error: string }> {
   const respuesta = await fetch('/api/liquidar', {
     method: 'POST',

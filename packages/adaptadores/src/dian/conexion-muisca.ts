@@ -15,10 +15,12 @@ import type {
 
 import { declaracionPresentadaDelAnio, descargarDeclaracionPresentada } from './declaraciones-muisca';
 import { avisaSinFirma, diligenciarBorrador210, llegarAFirma210 } from './diligenciar-210-muisca';
+import { cerrarAvisos } from './entrada-editor-210';
 import { descargarReporteExogena } from './exogena-muisca';
 import { firmarYPresentar, presentarFirmada } from './firmar-210-muisca';
 import { clasificarError, detalleDeError, fallo } from './motivos-fallo';
 import { autenticar } from './sesion-muisca';
+import { verificarBorradorEnPdf } from './verificar-borrador-210';
 
 import type { Presentada } from './declaraciones-muisca';
 import type { Browser, Page } from 'playwright';
@@ -133,8 +135,17 @@ export class ConexionMuisca implements ConexionDianPort {
     if (resultado.firmada === true && estado !== 'paraFirmar') {
       return { ...resultado, ...(await presentarFirmada(editor, this.ajustes.esperaMs, avisar)) };
     }
+    // En un borrador recién guardado, confirmar también el PDF definitivo antes de firmar.
+    if (estado !== 'paraFirmar' && !(await this.pdfGuardadoCoincide(editor, datos))) {
+      return { ...resultado, exito: false, motivoFallo: 'estructura_cambiada', detalle: 'No se verificó el PDF guardado.' };
+    }
     const firma = { contrasena: credenciales.contrasena, ...(datos.codigoFirma ? { codigo: datos.codigoFirma } : {}) };
     return { ...resultado, ...(await firmarYPresentar(editor, firma, this.ajustes.esperaMs, avisar)) };
+  }
+
+  private async pdfGuardadoCoincide(editor: Page, datos: DatosPresentacion): Promise<boolean> {
+    await cerrarAvisos(editor);
+    return (await verificarBorradorEnPdf(editor, datos.casillas, this.ajustes.esperaMs)) === 'coincide';
   }
 
   private opcionesPara(contexto: ContextoOperacionDian, alProgresar?: (p: ProgresoConexion) => void) {

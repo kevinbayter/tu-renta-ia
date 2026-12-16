@@ -18,17 +18,22 @@ import type { Page } from 'playwright';
 export type Veredicto = 'coincide' | 'difiere' | 'sin_pdf';
 
 const VER_BORRADOR = /^\s*Ver borrador\s*$/;
+const VER_FIRMADA = /^\s*Ver declaraci[oó]n firmada\s*$/i;
 const ESPERA_PDF_MS = 20_000;
 
-/** Marca informativa que el portal pone por su cuenta (art. 336-1). */
-const NO_COMPARADAS = new Set(['140']);
+/**
+ * 140: marca informativa que el portal pone por su cuenta (art. 336-1).
+ * 980: pago total, lo llena el portal al generar el recibo; la 136 ya se compara.
+ */
+const NO_COMPARADAS = new Set(['140', '980']);
 
 export async function verificarBorradorEnPdf(
   editor: Page,
   casillas: Record<string, number>,
   esperaMs: number,
+  estado: 'borrador' | 'firmada' = 'borrador',
 ): Promise<Veredicto> {
-  const datos = await pdfDelBorrador(editor, esperaMs);
+  const datos = await pdfDelBorrador(editor, esperaMs, estado === 'firmada' ? VER_FIRMADA : VER_BORRADOR);
   const leidas = datos ? await casillasDelPdf(datos) : null;
   if (!leidas || Object.keys(leidas).length === 0) {
     return 'sin_pdf';
@@ -36,18 +41,18 @@ export async function verificarBorradorEnPdf(
   return casillasQueNoCuadran(casillas, leidas).length === 0 ? 'coincide' : 'difiere';
 }
 
-/** Las que el motor calcula y el PDF no muestra igual (o no muestra). */
+/** Las secciones que el motor omite deben quedar en cero. Un campo esperado ilegible también difiere. */
 export function casillasQueNoCuadran(casillas: Record<string, number>, leidas: Record<string, number>): string[] {
-  return Object.keys(casillas)
+  return [...new Set([...Object.keys(casillas), ...Object.keys(leidas)])]
     .filter((c) => !NO_COMPARADAS.has(c) && c in CASILLAS_EN_EL_PDF)
-    .filter((c) => leidas[c] !== casillas[c]);
+    .filter((c) => leidas[c] !== (casillas[c] ?? 0));
 }
 
 /** "Ver borrador" abre el PDF en otra pestaña o lo descarga: se aceptan ambas. */
-async function pdfDelBorrador(editor: Page, esperaMs: number): Promise<Uint8Array | null> {
+async function pdfDelBorrador(editor: Page, esperaMs: number, accion: RegExp): Promise<Uint8Array | null> {
   const descarga = editor.waitForEvent('download', { timeout: ESPERA_PDF_MS }).catch(() => null);
   const pestana = editor.context().waitForEvent('page', { timeout: ESPERA_PDF_MS }).catch(() => null);
-  if (!(await pulsarAccion(editor, VER_BORRADOR, esperaMs))) {
+  if (!(await pulsarAccion(editor, accion, esperaMs))) {
     return null;
   }
   const archivo = await descarga;

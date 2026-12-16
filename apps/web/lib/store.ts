@@ -84,6 +84,16 @@ function agregarConExogenaUnica(existentes: DocumentoProcesado[], nuevo: Documen
   return [...existentes.filter((d) => d.tipo !== 'exogena'), nuevo];
 }
 
+function alAgregarDocumento(s: EstadoDeclaracion, doc: DocumentoProcesado): Partial<EstadoDeclaracion> {
+  const documentos = agregarConExogenaUnica(s.documentos, doc);
+  if (doc.tipo !== 'exogena') {
+    return { documentos };
+  }
+  const respuestas = { ...s.respuestas };
+  delete respuestas.imputarSaldoAnterior;
+  return { documentos, respuestas };
+}
+
 function accionesGenerales(set: SetEstado): Partial<EstadoDeclaracion> {
   return {
     irAPaso: (paso) => set({ paso }),
@@ -91,7 +101,7 @@ function accionesGenerales(set: SetEstado): Partial<EstadoDeclaracion> {
     actualizarDeclarante: (parcial) => set((s) => ({ declarante: { ...s.declarante, ...parcial } })),
     establecerTitular: (declarante, esPropia, declaracionId) => set({ declarante, esPropia, declaracionId }),
     establecerDeclaracionId: (id) => set({ declaracionId: id }),
-    agregarDocumento: (doc) => set((s) => ({ documentos: agregarConExogenaUnica(s.documentos, doc) })),
+    agregarDocumento: (doc) => set((s) => alAgregarDocumento(s, doc)),
     eliminarDocumento: (id) => set((s) => ({ documentos: s.documentos.filter((d) => d.id !== id) })),
     agregarMensaje: (mensaje) => set((s) => ({ mensajes: [...s.mensajes, mensaje] })),
     marcarEntrevistaCompleta: () => set({ entrevistaCompleta: true }),

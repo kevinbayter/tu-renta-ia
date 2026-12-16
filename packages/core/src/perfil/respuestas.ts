@@ -73,6 +73,12 @@ export interface RespuestasEntrevista {
   patrimonioLiquidoAnterior?: number;
   /** Código de la dirección seccional del RUT (casilla 12): algunas tuvieron plazos especiales. */
   seccionalDian?: string;
+  /** Situación al cierre del año gravable, incluso por debajo de los topes. */
+  responsableIva?: number;
+  /** Se revisan antes de aplicar los arts. 640 a 642. */
+  actuacionDian?: 'ninguna' | 'emplazamiento' | 'pliego_o_requerimiento';
+  /** Confirmación del contribuyente para imputar el saldo disponible en la 131. */
+  imputarSaldoAnterior?: number;
   /** Art. 640: 1 = presentó tarde una declaración de renta en los dos años anteriores; 0 = no. */
   extemporaneaUltimosDosAnios?: number;
   /** Art. 640: 1 = esa presentación tardía fue en el último año; 0 = no. */

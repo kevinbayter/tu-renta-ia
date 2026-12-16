@@ -24,8 +24,8 @@ describe('cédula de dividendos (art. 242)', () => {
     expect(d.impuestoGravados35).toBe(35_000_000);
     expect(d.netoGravadosATabla).toBe(65_000_000);
     expect(d.baseParaTabla).toBe(65_000_000);
-    // Instructivo casilla 124: base 107 + 108 − 118 = 65M; (65M − 54.280.910) × 19% → 2.037.000.
-    expect(d.descuento).toBe(2_037_000);
+    // Instructivo casilla 124: base 107 + 108 − 118 = 65M; 40,89 UVT → 2.036.000.
+    expect(d.descuento).toBe(2_036_000);
   });
 });
 
@@ -36,9 +36,9 @@ describe('descuento por dividendos (art. 254-1)', () => {
   });
 
   it('19% marginal sobre el exceso de 1.090 UVT', () => {
-    // (100.000.000 − 54.280.910) × 19% = 8.686.627 → miles: 8.687.000.
+    // Ayuda Renta 2025, E231. 174,43 UVT → 8.686.000.
     const d = depurarDividendos({ noGravados: 100_000_000, gravados: 0, retencionFuente: 0 }, AG2025);
-    expect(d.descuento).toBe(8_687_000);
+    expect(d.descuento).toBe(8_686_000);
   });
 });
 
@@ -67,15 +67,15 @@ describe('integración con la declaración', () => {
     const impuestoTabla = impuestoTabla241(113_000_000, AG2025);
     expect(r.liquidacion.impuestoSobreRentaLiquida).toBe(impuestoTabla);
     expect(r.liquidacion.impuestoDividendosGravados).toBe(7_000_000);
-    // Base 107 + 108 − 118 = 113M; (113M − 54.280.910) × 19% = 11.156.627 → 11.157.000.
-    expect(r.liquidacion.descuentos.porDividendos).toBe(11_157_000);
-    expect(r.liquidacion.impuestoNetoRenta).toBe(impuestoTabla + 7_000_000 - 11_157_000);
+    // Base 107 + 108 − 118 = 113M; 224,03 UVT → 11.156.000.
+    expect(r.liquidacion.descuentos.porDividendos).toBe(11_156_000);
+    expect(r.liquidacion.impuestoNetoRenta).toBe(impuestoTabla + 7_000_000 - 11_156_000);
     expect(r.liquidacion.retenciones).toBe(6_857_000);
     expect(r.casillas['107']).toBe(100_000_000);
     expect(r.casillas['108']).toBe(20_000_000);
     expect(r.casillas['118']).toBe(7_000_000);
     expect(r.casillas['121']).toBe(impuestoTabla + 7_000_000);
-    expect(r.casillas['124']).toBe(11_157_000);
+    expect(r.casillas['124']).toBe(11_156_000);
   });
 
   it('sin dividendos nada cambia frente al comportamiento previo', () => {

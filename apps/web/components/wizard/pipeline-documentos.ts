@@ -74,14 +74,23 @@ export async function subirArchivo(
   }
 }
 
+function precargarExogena(doc: Extract<DocumentoProcesado, { tipo: 'exogena' }>): void {
+  const titular = useDeclaracion.getState().declarante.identificacion.replace(/\D/g, '');
+  const consultante = doc.exogena.identificacionConsultante;
+  if (doc.exogena.anioGravable !== ANIO_GRAVABLE || (titular && consultante && titular !== consultante)) {
+    return;
+  }
+  const precarga = precargarDesdeExogena(doc.exogena);
+  useDeclaracion.getState().actualizarRespuestas(precarga.respuestas);
+}
+
 /** Lo reportado en los documentos no se pregunta: se precarga y la entrevista solo lo confirma. */
 export function aplicarPrecarga(doc: DocumentoProcesado): void {
   if (doc.tipo === 'exogena') {
-    const precarga = precargarDesdeExogena(doc.exogena);
-    useDeclaracion.getState().actualizarRespuestas(precarga.respuestas);
+    precargarExogena(doc);
     return;
   }
-  if (doc.tipo === 'declaracion_anterior') {
+  if (doc.tipo === 'declaracion_anterior' && doc.datos.anioGravable === ANIO_GRAVABLE - 1) {
     precargarDesdeDeclaracionAnterior(doc.datos);
     return;
   }

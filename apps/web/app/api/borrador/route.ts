@@ -3,20 +3,19 @@ import { join } from 'node:path';
 
 import { generarBorradorCompleto } from '@turenta/adaptadores';
 import { detectarCasosNoSoportados } from '@turenta/core';
-import { fechaVencimiento, obtenerConstantes } from '@turenta/motor-fiscal';
 import { NextResponse } from 'next/server';
 
 import { nombreArchivoBorrador } from '@/lib/nombre-borrador';
 import { obtenerRepositorio } from '@/server/composicion';
+import { liquidarEnServidor, mismasCasillas } from '@/server/liquidacion';
 import { leerSesion } from '@/server/sesion';
 
-import type { RespuestasEntrevista } from '@turenta/core';
-import type { ResultadoDeclaracion } from '@turenta/motor-fiscal';
+import type { InsumosPerfil } from '@turenta/core';
 
 interface CuerpoBorrador {
   declarante: { nombres: string; apellidos: string; identificacion: string; actividadEconomica?: string };
-  resultado: ResultadoDeclaracion;
-  respuestas?: RespuestasEntrevista;
+  insumos: InsumosPerfil;
+  casillasRevisadas: Record<string, number>;
 }
 
 const RUTAS_PLANTILLA = [
@@ -48,33 +47,41 @@ function cargarPlantilla(): Uint8Array {
 
 /** Genera y descarga el borrador: formulario 210 oficial diligenciado + resumen. */
 export async function POST(request: Request): Promise<Response> {
-  const cuerpo = (await request.json()) as CuerpoBorrador;
-  // Una declaración incompleta no produce PDF: un borrador a medias termina presentado.
-  const casos = cuerpo.respuestas ? detectarCasosNoSoportados(cuerpo.respuestas) : [];
+  try {
+    const cuerpo = (await request.json()) as CuerpoBorrador;
+    return await generarDescarga(cuerpo);
+  } catch (error) {
+    const mensaje = error instanceof Error ? error.message : 'Error generando el borrador';
+    return NextResponse.json({ error: mensaje }, { status: 422 });
+  }
+}
+
+async function generarDescarga(cuerpo: CuerpoBorrador): Promise<Response> {
+  if (!cuerpo?.insumos?.respuestas || !cuerpo.casillasRevisadas || !cuerpo.declarante?.identificacion) {
+    return NextResponse.json({ error: 'Revisa y vuelve a calcular tu declaración antes de descargar.' }, { status: 422 });
+  }
+  const casos = detectarCasosNoSoportados(cuerpo.insumos.respuestas);
   if (casos.length > 0) {
     return NextResponse.json(
       { error: `Declaración incompleta: ${casos.map((c) => c.etiqueta).join('; ')}` },
       { status: 422 },
     );
   }
-  try {
-    const constantes = obtenerConstantes(cuerpo.resultado.anioGravable);
-    const vencimiento = fechaVencimiento(cuerpo.declarante.identificacion, constantes);
-    const pdf = await generarBorradorCompleto(
-      cargarPlantilla(),
-      { ...cuerpo.declarante, fechaVencimiento: vencimiento },
-      cuerpo.resultado,
-    );
-    await registrarDescarga(cuerpo.resultado.anioGravable);
-    const nombre = nombreArchivoBorrador(cuerpo.declarante, cuerpo.resultado.anioGravable);
-    return new Response(new Uint8Array(pdf), {
-      headers: {
-        'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="${nombre}"`,
-      },
-    });
-  } catch (error) {
-    const mensaje = error instanceof Error ? error.message : 'Error generando el borrador';
-    return NextResponse.json({ error: mensaje }, { status: 422 });
+  const { resultado, vencimiento } = liquidarEnServidor(cuerpo.insumos, cuerpo.declarante.identificacion);
+  if (!mismasCasillas(resultado.casillas, cuerpo.casillasRevisadas)) {
+    return NextResponse.json({ error: 'Las cifras cambiaron. Vuelve a calcular y revisa el resultado.' }, { status: 409 });
   }
+  const pdf = await generarBorradorCompleto(
+    cargarPlantilla(),
+    { ...cuerpo.declarante, fechaVencimiento: vencimiento },
+    resultado,
+  );
+  await registrarDescarga(resultado.anioGravable);
+  const nombre = nombreArchivoBorrador(cuerpo.declarante, resultado.anioGravable);
+  return new Response(new Uint8Array(pdf), {
+    headers: {
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${nombre}"`,
+    },
+  });
 }

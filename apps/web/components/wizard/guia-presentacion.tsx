@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { hoyEnColombia, insumosDelEstado } from '@/lib/insumos';
 import { nombreArchivoBorrador } from '@/lib/nombre-borrador';
 import { useDeclaracion } from '@/lib/store';
 import { formatearPesos } from '@/lib/tipos';
@@ -11,7 +12,8 @@ import type { ResultadoDeclaracion } from '@/lib/tipos';
 
 export function GuiaPresentacion({ resultado }: { resultado: ResultadoDeclaracion }) {
   const declarante = useDeclaracion((s) => s.declarante);
-  const vencimiento = calcularVencimiento(declarante.identificacion, resultado.anioGravable);
+  const seccional = useDeclaracion((s) => s.respuestas.seccionalDian);
+  const vencimiento = calcularVencimiento(declarante.identificacion, resultado.anioGravable, seccional);
   const pasos = construirPasos(resultado, vencimiento);
   return (
     <details className="mt-3 rounded-2xl border border-borde bg-card p-4" open>
@@ -39,9 +41,9 @@ export function GuiaPresentacion({ resultado }: { resultado: ResultadoDeclaracio
   );
 }
 
-function calcularVencimiento(identificacion: string, anio: number): string | null {
+function calcularVencimiento(identificacion: string, anio: number, seccional?: string): string | null {
   try {
-    return fechaVencimiento(identificacion, obtenerConstantes(anio));
+    return fechaVencimiento(identificacion, obtenerConstantes(anio), seccional);
   } catch {
     return null;
   }
@@ -55,9 +57,13 @@ function construirPasos(resultado: ResultadoDeclaracion, vencimiento: string | n
     'Transcribe casilla por casilla los valores de tu borrador (sección "Casillas del formulario 210" de arriba).',
     'Guarda el borrador en MUISCA, fírmalo con tu contraseña de firma electrónica y preséntalo.',
   ];
+  const aTiempo = vencimiento ? ` a más tardar el ${formatearFecha(vencimiento)}` : '';
+  const plazo = vencimiento && hoyEnColombia() > vencimiento
+    ? '. Revisa los intereses de mora aplicables a la fecha de pago'
+    : aTiempo;
   const pago =
     resultado.liquidacion.saldoAPagar > 0
-      ? `Genera el recibo 490 y paga ${formatearPesos(resultado.liquidacion.saldoAPagar)} por PSE o en banco${vencimiento ? ` antes del ${formatearFecha(vencimiento)}` : ''}.`
+      ? `Genera el recibo 490 y paga ${formatearPesos(resultado.liquidacion.saldoAPagar)} por PSE o en banco${plazo}.`
       : 'No tienes saldo a pagar: guarda el PDF con marca "Presentado". Si quieres tu saldo a favor en efectivo, puedes solicitar devolución ante la DIAN.';
   return [...base, pago];
 }
@@ -124,10 +130,11 @@ async function pedirYDescargar(
   const respuesta = await fetch('/api/borrador', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ declarante, resultado, respuestas: useDeclaracion.getState().respuestas }),
+    body: JSON.stringify({ declarante, insumos: insumosDelEstado(useDeclaracion.getState()), casillasRevisadas: resultado.casillas }),
   });
   if (!respuesta.ok) {
-    return 'No se pudo generar el PDF. Verifica tus datos.';
+    const datos = (await respuesta.json()) as { error?: string };
+    return datos.error ?? 'No se pudo generar el PDF. Verifica tus datos.';
   }
   abrirDescarga(await respuesta.blob(), nombreArchivoBorrador(declarante, resultado.anioGravable));
   return null;

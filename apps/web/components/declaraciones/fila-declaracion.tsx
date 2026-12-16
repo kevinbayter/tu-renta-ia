@@ -88,7 +88,7 @@ function Estado({ declaracion }: { declaracion: DeclaracionResumen }) {
 
 function vencimientoDe(declaracion: DeclaracionResumen): string {
   try {
-    const fecha = fechaVencimiento(declaracion.titular.identificacion, obtenerConstantes(declaracion.anioGravable));
+    const fecha = fechaVencimiento(declaracion.titular.identificacion, obtenerConstantes(declaracion.anioGravable), declaracion.seccionalDian);
     return formatearFecha(fecha);
   } catch {
     return '—';

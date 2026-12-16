@@ -17,6 +17,11 @@ export function fechaVencimiento(identificacion: string, c: ConstantesAnio, secc
   return fecha;
 }
 
+export function requiereSeccional(identificacion: string, c: ConstantesAnio): boolean {
+  const indice = indiceDePar(ultimosDosDigitos(identificacion));
+  return c.plazosEspeciales.some((p) => p.calendario[indice] != null);
+}
+
 function plazoEspecial(c: ConstantesAnio, seccional: string, indice: number): string | null {
   const codigo = seccional.replace(/\D/g, '').padStart(2, '0');
   const plazo = c.plazosEspeciales.find((p) => p.seccionales.includes(codigo));

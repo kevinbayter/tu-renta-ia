@@ -118,6 +118,7 @@ const INSUMOS: InsumosPerfil = {
       { descripcion: 'CxC saldo a favor DIAN', valor: 1_401_000 },
     ],
     deudas: 0,
+    imputarSaldoAnterior: 1,
     declaracionesPrevias: 2,
     impuestoNetoAnioAnterior: 0,
     anticipoLiquidadoAnioAnterior: 0,

@@ -30,8 +30,8 @@ export const CASILLAS_VERIFICADAS_210: readonly string[] = [
   '61', '65', '68', '69', '70', '73',
   '78', '82', '85', '86', '87', '90',
   '91', '92', '93', '97',
-  '101', '103',
-  '111', '115', '116', '121', '125', '129', '134', '136', '137',
+  '101', '103', '108',
+  '111', '115', '116', '118', '121', '125', '129', '134', '135', '136', '137',
 ];
 
 /**
@@ -49,10 +49,10 @@ export function valoresDeEntrada210(casillas: Record<string, number>): Record<st
  * robot no las leyó, no recorrió el formulario completo y "no hay diferencias"
  * no significa nada: no se guarda.
  */
-export const CASILLAS_ANCLA_210: readonly string[] = ['31', '91', '111'];
+export const CASILLAS_ANCLA_210: readonly string[] = ['31', '91', '111', '108', '118', '135', '136', '137'];
 
 export function anclasSinLeer(leidasDelPortal: Record<string, number>): string[] {
-  return CASILLAS_ANCLA_210.filter((c) => !(c in leidasDelPortal));
+  return CASILLAS_ANCLA_210.filter((c) => !Number.isFinite(leidasDelPortal[c]));
 }
 
 /** Lo que el portal calculó distinto al motor (solo casillas que el portal mostró). */

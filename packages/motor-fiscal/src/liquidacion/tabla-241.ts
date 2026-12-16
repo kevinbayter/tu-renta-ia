@@ -1,21 +1,16 @@
-import { pisoMil } from '../redondeo';
+import { centesimasUvt, tarifaMarginalEnPesos } from '../redondeo';
 
 import type { ConstantesAnio } from '../constantes/tipos';
 
-/**
- * Impuesto sobre la renta líquida gravable según la tabla del art. 241 E.T.
- * Se liquida en UVT y se lleva a pesos con piso al múltiplo de mil
- * (comportamiento calibrado contra el caso dorado de referencia AG2025).
- */
+/** Casilla 116. Orden de aproximaciones en normativa/ag2025/14-aproximacion-uvt.md. */
 export function impuestoTabla241(baseGravable: number, c: ConstantesAnio): number {
   if (baseGravable <= 0) {
     return 0;
   }
-  const baseUvt = baseGravable / c.uvt;
-  const rango = c.tabla241.find((r) => baseUvt <= r.hastaUvt);
+  const base = centesimasUvt(baseGravable, c.uvt);
+  const rango = c.tabla241.find((r) => base <= r.hastaUvt * 100);
   if (!rango) {
     throw new Error('Tabla art. 241 sin rango aplicable: constantes mal configuradas');
   }
-  const impuestoUvt = (baseUvt - rango.desdeUvt) * rango.tarifa + rango.sumarUvt;
-  return pisoMil(impuestoUvt * c.uvt);
+  return tarifaMarginalEnPesos(base, rango, c.uvt);
 }

@@ -27,3 +27,6 @@ docs/
 
 # Prisma client generado (se regenera con pnpm --filter @turenta/adaptadores db:generate)
 packages/adaptadores/src/persistencia/generado/
+
+# Material de marketing (video y audio pesados)
+marketing/

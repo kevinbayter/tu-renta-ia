@@ -133,14 +133,15 @@
       const EN_MARCO = __EN_MARCO__;
       const YA_FIRMO = __YA_FIRMO__;
       const DEMORA_FIRMA_MS = 6000;
-      const valores = { '5': '1000000001', '286': '', '24': '6810', '297': '5,000,000', '29': '100,000,000', '30': '0', '58': '0', '59': '0', '60': '0', '74': '9,000,000' };
+      const valores = { '108': '0', '118': '0', '135': '0', '136': '0', '137': '0', '5': '1000000001', '286': '', '24': '6810', '297': '5,000,000', '29': '100,000,000', '30': '0', '58': '0', '59': '0', '60': '0', '74': '9,000,000' };
       const TODAS = [
         [['5', 'ro'], ['286', 'genero'], ['24', 'actividad']],
         [['297', 'in'], ['28', 'calc']],
         [['29', 'in'], ['30', 'in'], ['31', 'texto']],
         [['58', 'in'], ['59', 'in'], ['60', 'in'], ['61', 'calc'], ['74', 'in']],
         [['91', 'calc'], ['94', 'in']],
-        [['111', 'calc'], ['126', 'in']],
+        [['108', 'calc'], ['111', 'calc'], ['118', 'calc'], ['126', 'in'], ['135', 'calc']],
+        [['136', 'calc'], ['137', 'calc']],
       ];
       // 'recorrido_corto': the form ends before patrimonio, as if the robot lost the "Siguiente" button.
       const SECCIONES = CORTO ? TODAS.slice(0, 2) : TODAS;
@@ -201,6 +202,7 @@
         pintar();
       });
       $('anterior').addEventListener('click', () => { actual = Math.max(0, actual - 1); pintar(); });
+      $('verFirmada').addEventListener('click', () => $('enlaceBorrador').click());
       $('verBorrador').addEventListener('click', () => $('enlaceBorrador').click());
       addEventListener('message', (e) => {
         if (e.data !== 'firmado') return;

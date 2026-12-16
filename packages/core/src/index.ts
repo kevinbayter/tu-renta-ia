@@ -1,3 +1,4 @@
+export { desgloseDeclaracion } from './declaracion/desglose';
 export { type LlmPort } from './puertos/llm-port';
 export { extraerValidado, type Validador } from './llm/extraer-validado';
 export { GENEROS_DIAN, esGeneroValido } from './perfil/genero';

@@ -89,18 +89,23 @@ describe('tabla art. 241', () => {
   });
 
   it('rango 19%: 1.500 UVT → (410 × 19%) UVT', () => {
-    const esperado = pisoMil(410 * 0.19 * AG2025.uvt);
+    const esperado = 3_879_000;
     expect(impuestoTabla241(1_500 * AG2025.uvt, AG2025)).toBe(esperado);
   });
 
   it('rango 28% aplica UVT a sumar', () => {
-    const esperado = pisoMil((300 * 0.28 + 116) * AG2025.uvt);
+    const esperado = 9_960_000;
     expect(impuestoTabla241(2_000 * AG2025.uvt, AG2025)).toBe(esperado);
   });
 
   it('rango superior 39%', () => {
-    const esperado = pisoMil((1_000 * 0.39 + 10_352) * AG2025.uvt);
+    const esperado = 534_941_000;
     expect(impuestoTabla241(32_000 * AG2025.uvt, AG2025)).toBe(esperado);
+  });
+
+  it('trunca la base y el marginal en UVT antes de aproximar los pesos', () => {
+    expect(impuestoTabla241(60_689_000, AG2025)).toBe(1_217_000);
+    expect(impuestoTabla241(65_000_000, AG2025)).toBe(2_036_000);
   });
 
   it('tabla vacía → error de configuración', () => {
@@ -120,6 +125,11 @@ describe('cesantías exentas (art. 206-4)', () => {
 
   it('promedio > 650 UVT → 0%', () => {
     expect(porcentajeCesantiasExentas(700 * AG2025.uvt, AG2025)).toBe(0);
+  });
+
+  it('trunca la base y el marginal en UVT antes de aproximar los pesos', () => {
+    expect(impuestoTabla241(60_689_000, AG2025)).toBe(1_217_000);
+    expect(impuestoTabla241(65_000_000, AG2025)).toBe(2_036_000);
   });
 
   it('tabla vacía → error de configuración', () => {

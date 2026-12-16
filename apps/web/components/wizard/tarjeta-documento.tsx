@@ -79,6 +79,7 @@ function ContenidoDocumento({ documento }: { documento: DocumentoProcesado }) {
         <DatosExtraidos
           datos={[
             ['Entidad', documento.datos.entidad],
+            ['Año gravable', String(documento.datos.anioGravable)],
             ['Saldo a 31 dic', formatearPesos(documento.datos.saldoCuentas)],
             ['Rendimientos', formatearPesos(documento.datos.rendimientos)],
             ['Retención', formatearPesos(documento.datos.retencionFuente)],
@@ -162,8 +163,7 @@ function BannerObligado({ exogena }: { exogena: ExogenaParseada }) {
   }
   return (
     <p className="mt-2 rounded-lg bg-exito-suave px-2 py-1 text-xs text-exito">
-      Según lo reportado, podrías <strong>no estar obligado</strong> a declarar — aun así puedes declarar
-      voluntariamente para recuperar retenciones.
+      La exógena no supera los topes. Revisa también tus demás ingresos, patrimonio y si eras responsable de IVA al cierre de 2025.
     </p>
   );
 }

@@ -63,10 +63,17 @@ describe('nombre de la sección para el progreso', () => {
 
 describe('recorrido completo antes de guardar', () => {
   it('si el robot solo vio la primera sección, faltan todas las anclas', () => {
-    expect(anclasSinLeer({ '5': 0, '286': 1, '24': 20 })).toEqual(['31', '91', '111']);
+    expect(anclasSinLeer({ '5': 0, '286': 1, '24': 20 })).toEqual(['31', '91', '111', '108', '118', '135', '136', '137']);
   });
 
-  it('con patrimonio, cédula general y liquidación leídas, está completo', () => {
-    expect(anclasSinLeer({ '31': 1, '91': 0, '111': 0 })).toEqual([]);
+  const leidas = { '31': 1, '91': 0, '111': 0, '108': 0, '118': 0, '135': 0 };
+  it('requiere ambos saldos finales, incluso cuando valen cero', () => {
+    expect(anclasSinLeer(leidas)).toEqual(['136', '137']);
+    expect(anclasSinLeer({ ...leidas, '136': 0, '137': 0 })).toEqual([]);
+  });
+
+  it('compara dividendos, su impuesto y sanciones aun si los saldos coinciden', () => {
+    const motor = { ...leidas, '108': 100_000_000, '118': 35_000_000, '135': 800_000 };
+    expect(diferenciasConPortal(motor, leidas).map((d) => d.casilla)).toEqual(['108', '118', '135']);
   });
 });

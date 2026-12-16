@@ -141,7 +141,7 @@ async function diligenciar(
   }
   const editor = abierto.pagina;
   if (abierto.estado === 'firmada') {
-    return yaFirmada(editor);
+    return yaFirmada(editor, datos.casillas, opciones.esperaMs);
   }
   if (abierto.estado === 'paraFirmar' && (await borradorVerificado(editor, datos, opciones))) {
     return { editor, resultado: { exito: true, numeroFormulario: numeroDe(editor.url()), guardado: true }, estado: 'paraFirmar' };
@@ -190,8 +190,12 @@ async function fallaAlAbrir(pagina: Page): Promise<ResultadoDiligenciamiento> {
   return fallido(motivo, detalle);
 }
 
-/** Firmada en un intento anterior: no se rehace nada, solo queda presentarla. */
-function yaFirmada(editor: Page): Recorrida {
+/** Reanudar solo si las cifras de la declaración firmada coinciden con las revisadas. */
+async function yaFirmada(editor: Page, casillas: Record<string, number>, esperaMs: number): Promise<Recorrida> {
+  const veredicto = await verificarBorradorEnPdf(editor, casillas, esperaMs, 'firmada');
+  if (veredicto !== 'coincide') {
+    return sinEditor(fallido('estructura_cambiada', 'No se pudo confirmar el contenido de la declaración firmada.'));
+  }
   return {
     editor,
     resultado: { exito: true, numeroFormulario: numeroDe(editor.url()), guardado: true, firmada: true },
@@ -294,7 +298,9 @@ async function digitarCampo(
 
 async function leerSeccion(editor: Page): Promise<Record<string, number>> {
   const campos = await camposDeLaSeccion(editor);
-  return Object.fromEntries(campos.map((c) => [c.casilla, montoDelPortal(c.valor)]));
+  // Un campo vacío o en carga no acredita un saldo de cero.
+  const montos = campos.filter((c) => /^[$\s]*-?\d[\d.,\s]*$/.test(c.valor));
+  return Object.fromEntries(montos.map((c) => [c.casilla, montoDelPortal(c.valor)]));
 }
 
 type Paso = 'avanzo' | 'ultima' | 'atascado';

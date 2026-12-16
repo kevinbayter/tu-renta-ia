@@ -111,6 +111,15 @@ describe('firmar y presentar (research/09 §5)', () => {
     expect(servidor?.firmadoCon()).toBeNull();
   });
 
+  it('detiene la presentación si una declaración ya firmada tiene otras cifras', async () => {
+    const conexion = await conectar('ya_firmada');
+    const datos = { ...DATOS, casillas: { ...DATOS.casillas, '58': 15_000_000 } };
+    const resultado = await conexion.presentarDeclaracion(credenciales(), contexto(2025), datos);
+    expect(resultado.exito).toBe(false);
+    expect(resultado.presentada).not.toBe(true);
+    expect(servidor?.visitas).not.toContain('/editor/presentar');
+  });
+
   it('si ya quedó firmada en un intento anterior, no la rehace: solo la presenta', async () => {
     const conexion = await conectar('ya_firmada');
     const resultado = await conexion.presentarDeclaracion(credenciales(), contexto(2025), DATOS);

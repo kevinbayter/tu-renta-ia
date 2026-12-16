@@ -25,6 +25,7 @@ export interface DeclaracionResumen {
   id: string;
   anioGravable: number;
   titular: TitularDeclaracion;
+  seccionalDian?: string;
   actualizadaEn: string;
   /** null si aún no se ha calculado. */
   saldoAFavor: number | null;

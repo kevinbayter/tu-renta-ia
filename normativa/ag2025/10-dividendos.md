@@ -22,9 +22,12 @@ el descuento 254-1 se hundió con la reforma de dic-2025).
 
 - Casillas verificadas: **107** = 1ª subcédula 2017+ (num. 3 art. 49, no gravados) y
   **108** = 2ª subcédula (par. 2 art. 49, gravados). La 121 suma tabla + 35%.
-- El descuento 254-1 se calcula SOLO sobre la 1ª subcédula (lectura conservadora del
-  texto, que remite a los dividendos gravados vía tabla del inciso 1 del 242); no está
-  sujeto al tope del art. 258 (este cubre 255/256/257).
+- El descuento 254-1 se calcula sobre la renta líquida cedular de dividendos, que el
+  instructivo de la casilla 124 (Res. 000120/2024) fija en **107 + 108 − 118** (corregido
+  2026-12-15; antes se tomaba solo la 1ª subcédula). No está sujeto al tope del art. 258
+  (este cubre 255/256/257); sí al límite general del art. 259.
+- La 118 lleva el 35% de la 2ª subcédula y la 124 el descuento, para que 121 y 125 cuadren
+  con lo que calcula el portal.
 
 ## Reglas para el motor
 

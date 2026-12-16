@@ -7,8 +7,14 @@ export interface ResultadoRentasTrabajo {
   deduccionDependientes: number;
   deduccionPrepagada: number;
   deduccionIntereses: number;
+  /** Casilla 38. */
+  deduccionInteresesVivienda: number;
+  /** GMF imputado a rentas de trabajo porque no cupo en las de capital. */
+  deduccionGmf: number;
   totalDeduccionesImputables: number;
   cesantiasExentas: number;
+  /** Casilla 35: aportes voluntarios AFC, FVP y AVC. */
+  afcExenta: number;
   exenta25: number;
   totalRentasExentas: number;
   solicitadoExentasYDeducciones: number;
@@ -99,7 +105,7 @@ export interface ResultadoDividendos {
   netoGravadosATabla: number;
   /** Lo que suma a la base de la tabla 241 (art. 331): noGravados + neto de gravados. */
   baseParaTabla: number;
-  /** Descuento del art. 254-1 (19% sobre el exceso de 1.090 UVT de la 1ª subcédula). */
+  /** Casilla 124: art. 254-1, 19% sobre el exceso de 1.090 UVT de 107 + 108 − 118. */
   descuento: number;
   retencionFuente: number;
 }
@@ -136,7 +142,13 @@ export interface ResultadoLiquidacion {
   retenciones: number;
   saldoFavorAnterior: number;
   anticipoLiquidadoAnterior: number;
+  /** Casilla 134: saldo a pagar por impuesto, sin sanciones. */
+  saldoAPagarPorImpuesto: number;
+  /** Casilla 135. */
+  sanciones: number;
+  /** Casilla 136: incluye sanciones. */
   saldoAPagar: number;
+  /** Casilla 137: neto de sanciones. */
   totalSaldoAFavor: number;
 }
 

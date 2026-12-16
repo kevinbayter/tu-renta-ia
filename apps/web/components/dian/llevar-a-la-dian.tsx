@@ -232,7 +232,12 @@ function usePresentacion(resultado: ResultadoDeclaracion, titular: string, deOtr
 
   const enviar = async (credenciales: Credenciales, codigoFirma?: string) => {
     setFase('progreso');
-    await guardarDeclaracionEnNube();
+    const guardado = await guardarDeclaracionEnNube();
+    if (!guardado.ok) {
+      setRespuesta({ mensaje: 'No pudimos guardar tu declaración. Revisa tu conexión e inténtalo de nuevo.' });
+      setFase('error');
+      return;
+    }
     const cuerpo = {
       ...credenciales,
       genero: declarante.genero ?? '',
@@ -249,7 +254,9 @@ function usePresentacion(resultado: ResultadoDeclaracion, titular: string, deOtr
     if (fin.numeroFormulario) {
       recordarBorrador(fin.numeroFormulario);
     }
-    guardarSiQuedoPresentada(fin, registrar);
+    if (guardarSiQuedoPresentada(fin, registrar)) {
+      await guardarDeclaracionEnNube();
+    }
     setFase(faseFinal(fin));
   };
   return { fase, setFase, avance, respuesta, recordar, setRecordar, alcances, enviar };
@@ -262,15 +269,16 @@ function faseFinal(fin: Respuesta): Fase {
   return fin.ok === true ? 'listo' : 'error';
 }
 
-function guardarSiQuedoPresentada(fin: Respuesta, registrar: (p: { numeroFormulario: string; presentadaEn: string; nombreAcuse: string }) => void): void {
+function guardarSiQuedoPresentada(fin: Respuesta, registrar: (p: { numeroFormulario: string; presentadaEn: string; nombreAcuse: string }) => void): boolean {
   if (fin.presentada !== true) {
-    return;
+    return false;
   }
   registrar({
     numeroFormulario: fin.numeroFormulario ?? '',
     presentadaEn: fin.presentadaEn ?? new Date().toISOString(),
     nombreAcuse: fin.acuse?.nombreArchivo ?? '',
   });
+  return true;
 }
 
 async function enviarPresentacion(cuerpo: Record<string, unknown>, alAvanzar: (mensaje: string) => void): Promise<Respuesta> {

@@ -23,7 +23,7 @@ const TARJETAS = [
     Icono: Calculator,
     titulo: 'Cálculo determinista',
     detalle:
-      'El impuesto lo calcula un motor auditado y validado contra declaraciones reales — la IA nunca inventa cifras. Incluye simulador gratuito.',
+      'El impuesto lo calcula un motor determinista validado contra declaraciones reales — la IA nunca inventa cifras. Incluye simulador gratuito.',
   },
   {
     Icono: Globe,

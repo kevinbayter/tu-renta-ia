@@ -22,6 +22,7 @@ export const CAMPOS_ENTREVISTA = [
   'retencionArrendamientos',
   'ingresosNoLaborales',
   'costosNoLaborales',
+  'retencionNoLaborales',
   'deudas',
   'declaracionesPrevias',
   'impuestoNetoAnioAnterior',

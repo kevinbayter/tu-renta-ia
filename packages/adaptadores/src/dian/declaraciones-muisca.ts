@@ -56,7 +56,8 @@ export async function declaracionPresentadaDelAnio(
 ): Promise<Presentada | null> {
   const { spa, pasoFallido } = await irADeclaracionesPresentadas(pagina, esperaMs);
   if (pasoFallido !== null) {
-    return null;
+    // No haber podido mirar no es lo mismo que no haberla presentado.
+    throw new Error(`No se abrió la lista de presentadas (${pasoFallido})`);
   }
   const icono = await iconoDescargaDelAnio(spa, anioGravable);
   if (!icono) {

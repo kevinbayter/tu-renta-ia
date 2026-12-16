@@ -21,6 +21,8 @@ interface DatosCasillas {
   cantidadDependientes: number;
 }
 
+const TOPE_INDICATIVO_COSTOS = 0.6;
+
 /** Mapea el resultado a casillas del formulario 210 (Res. DIAN 000044/2024). */
 export function mapearCasillas(d: DatosCasillas): Record<string, number> {
   return {
@@ -49,6 +51,7 @@ function casillasDividendos(div: ResultadoDividendos): Record<string, number> {
   return {
     '107': div.noGravados,
     '108': div.gravados,
+    '118': div.impuestoGravados35,
   };
 }
 
@@ -87,16 +90,25 @@ function casillasHonorarios(cedula: ResultadoCedulaGeneral): Record<string, numb
   if (h.ingresosBrutos === 0) {
     return {};
   }
+  const ordinaria = Math.max(0, h.rentaLiquidaOrdinaria);
   return {
     '43': h.ingresosBrutos,
     '44': h.incrngo,
     '45': h.costos,
-    '46': h.rentaLiquida,
+    '46': Math.max(0, h.rentaLiquida),
     '48': h.exenta25,
     '49': h.exenta25,
     '53': h.asignadoLimitado,
-    '57': h.rentaLiquidaOrdinaria,
+    '54': ordinaria,
+    '55': Math.max(0, -h.rentaLiquida),
+    '57': ordinaria,
+    '140': superaTopeIndicativo(h) ? 1 : 0,
   };
+}
+
+/** Art. 336-1: casilla 140, marca informativa cuando los costos superan el 60% de los ingresos. */
+function superaTopeIndicativo(h: ResultadoCedulaGeneral['honorarios']): boolean {
+  return h.costos > h.ingresosBrutos * TOPE_INDICATIVO_COSTOS;
 }
 
 function casillasTrabajo(cedula: ResultadoCedulaGeneral): Record<string, number> {
@@ -105,9 +117,11 @@ function casillasTrabajo(cedula: ResultadoCedulaGeneral): Record<string, number>
     '32': t.ingresosBrutos,
     '33': t.incrngo,
     '34': t.rentaLiquida,
-    '36': t.totalRentasExentas,
+    '35': t.afcExenta,
+    '36': t.totalRentasExentas - t.afcExenta,
     '37': t.totalRentasExentas,
-    '39': t.totalDeduccionesImputables,
+    '38': t.deduccionInteresesVivienda,
+    '39': t.totalDeduccionesImputables - t.deduccionInteresesVivienda,
     '40': t.totalDeduccionesImputables,
     '41': t.asignadoLimitado,
     '42': t.rentaLiquidaOrdinaria,
@@ -156,6 +170,7 @@ function casillasLiquidacion(l: ResultadoLiquidacion): Record<string, number> {
     '116': l.impuestoSobreRentaLiquida,
     '121': l.impuestoSobreRentaLiquida + l.impuestoDividendosGravados,
     '123': l.descuentos.porDonaciones,
+    '124': l.descuentos.porDividendos,
     '125': l.descuentos.total,
     '126': l.impuestoNetoRenta,
     '127': l.impuestoGananciasOcasionales,
@@ -164,7 +179,8 @@ function casillasLiquidacion(l: ResultadoLiquidacion): Record<string, number> {
     '131': l.saldoFavorAnterior,
     '132': l.retenciones,
     '133': l.anticipoAnioSiguiente,
-    '134': l.saldoAPagar,
+    '134': l.saldoAPagarPorImpuesto,
+    '135': l.sanciones,
     '136': l.saldoAPagar,
     '137': l.totalSaldoAFavor,
   };

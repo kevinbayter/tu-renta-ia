@@ -174,6 +174,13 @@ async function verificarYGuardar(
 /** El portal avisa en un diálogo cuando la cuenta no tiene firma electrónica vigente. */
 const SIN_FIRMA = /requiere de firma electr[óo]nica|no posee.{0,40}firma electr[óo]nica|firma electr[óo]nica.{0,40}no posee/i;
 
+/** ¿La pantalla al frente es el aviso de que la cuenta no tiene firma electrónica? */
+export async function avisaSinFirma(pagina: Page): Promise<boolean> {
+  const pantalla = pagina.context().pages().at(-1) ?? pagina;
+  const mapa = await mapaDeLaPantalla(pantalla);
+  return SIN_FIRMA.test(mapa.avisos.join(' | '));
+}
+
 async function fallaAlAbrir(pagina: Page): Promise<ResultadoDiligenciamiento> {
   const pantalla = pagina.context().pages().at(-1) ?? pagina;
   const mapa = await mapaDeLaPantalla(pantalla);

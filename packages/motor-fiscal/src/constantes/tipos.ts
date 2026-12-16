@@ -101,4 +101,13 @@ export interface ConstantesAnio {
    * pares de dígitos: índice 0 = terminaciones 01-02, ..., índice 49 = 99-00.
    */
   calendarioVencimientos: string[];
+
+  /**
+   * Plazos especiales por dirección seccional del domicilio fiscal (RUT). Mismo
+   * orden de pares que el calendario; null = ese par conserva la fecha ordinaria.
+   */
+  plazosEspeciales: { seccionales: string[]; calendario: (string | null)[] }[];
+
+  /** UVT del año en que se presenta la declaración: sanción mínima y tope de 2.500 UVT. */
+  uvtAnioDeclaracion: number;
 }

@@ -157,6 +157,22 @@ export interface HistorialInput {
   anticipoLiquidadoAnioAnterior: number;
 }
 
+/** Datos de la presentación para liquidar la sanción por extemporaneidad (casilla 135). */
+export interface PresentacionInput {
+  /** YYYY-MM-DD: día en que se presenta (o se presentará) la declaración. */
+  fechaPresentacion: string;
+  /** YYYY-MM-DD: vencimiento que le aplica (ordinario o especial por domicilio). */
+  fechaVencimiento: string;
+  /** Una declaración voluntaria presentada tarde no causa sanción. */
+  obligadoADeclarar: boolean;
+  /** UVT del año en que se liquida la sanción (para la mínima y el tope). */
+  uvtVigente: number;
+  /** Casilla 31 de la declaración del año anterior (base cuando no hay ingresos). */
+  patrimonioLiquidoAnterior: number;
+  /** Art. 640: la sanción queda en el 50% o el 75% según la infracción previa del contribuyente. */
+  reduccion640: 'ninguna' | 'cincuenta' | 'setenta_y_cinco';
+}
+
 export interface PerfilFiscal {
   anioGravable: number;
   certificadosLaborales: CertificadoLaboral[];
@@ -182,4 +198,6 @@ export interface PerfilFiscal {
   /** Datos para la comparación patrimonial (arts. 236-239); ausente = no se evalúa. */
   comparacionPatrimonial?: ComparacionPatrimonialInput;
   historial: HistorialInput;
+  /** Ausente = se presenta a tiempo: casilla 135 en cero. */
+  presentacion?: PresentacionInput;
 }

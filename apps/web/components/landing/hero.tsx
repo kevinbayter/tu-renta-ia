@@ -77,8 +77,8 @@ function ContenidoHero() {
         Tu declaración de renta, <PalabraSubrayada>sin enredos</PalabraSubrayada>
       </h1>
       <p className="animar-entrada mt-5 max-w-lg text-lg leading-relaxed text-texto-suave" style={{ animationDelay: '0.2s' }}>
-        Sube tu exógena y tus certificados: la IA los lee con doble verificación, tú confirmas cada dato
-        y un motor auditado calcula tu formulario 210.
+        Sube tu exógena y tus certificados: la IA los lee, tú confirmas cada dato
+        y un motor determinista calcula tu formulario 210.
       </p>
       <div className="animar-entrada mt-8 flex flex-wrap items-center gap-3" style={{ animationDelay: '0.3s' }}>
         <Link

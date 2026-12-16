@@ -1,9 +1,11 @@
 'use client';
 
-import { documentosEsperados, saldoAFavorAnterior } from '@turenta/core';
+import { documentosEsperados, revisarCertificados220, saldoAFavorAnterior } from '@turenta/core';
 import { useState } from 'react';
 
 import { DatosDeclarante } from './datos-declarante';
+import { PresentacionTardia } from './presentacion-tardia';
+import { insumosDelEstado } from '@/lib/insumos';
 import { useDeclaracion } from '@/lib/store';
 import { formatearPesos } from '@/lib/tipos';
 
@@ -24,6 +26,7 @@ const CAMPOS_EDITABLES: { campo: keyof RespuestasEntrevista; etiqueta: string }[
   { campo: 'retencionArrendamientos', etiqueta: 'Retención en la fuente sobre arriendos ($)' },
   { campo: 'ingresosNoLaborales', etiqueta: 'Otros ingresos no laborales ($)' },
   { campo: 'costosNoLaborales', etiqueta: 'Costos de esos ingresos, con soporte ($)' },
+  { campo: 'retencionNoLaborales', etiqueta: 'Retención en la fuente sobre esos ingresos ($)' },
   { campo: 'deudas', etiqueta: 'Deudas al 31 de diciembre ($)' },
   { campo: 'mesesConPension', etiqueta: 'Meses con pensión en 2025 (si aplica)' },
   { campo: 'declaracionesPrevias', etiqueta: 'Declaraciones presentadas antes' },
@@ -40,6 +43,11 @@ export function PasoRevision() {
   const [calculando, setCalculando] = useState(false);
 
   const calcular = async () => {
+    const bloqueo = exogenaDeOtraPersona();
+    if (bloqueo) {
+      setError(bloqueo);
+      return;
+    }
     setCalculando(true);
     setError(null);
     const resultado = await liquidar();
@@ -63,6 +71,7 @@ export function PasoRevision() {
       </p>
       <AvisosDeCompletitud />
       <DatosDeclarante />
+      <PresentacionTardia />
       <FormularioRespuestas />
       <DependienteToggle />
       <ListaActivos />
@@ -80,7 +89,7 @@ export function PasoRevision() {
         {calculando ? 'Calculando…' : 'Calcular mi declaración'}
       </button>
       <p className="mt-2 text-center text-xs text-texto-suave">
-        El cálculo lo hace un motor determinista auditado — la IA no toca los números.
+        El cálculo lo hace un motor determinista — la IA no toca los números.
       </p>
     </section>
   );
@@ -107,6 +116,16 @@ function AvisosDeCompletitud() {
   const empleadores = exogena?.tipo === 'exogena' ? documentosEsperados(exogena.exogena).filter((d) => d.tipo === 'certificado_220' && !d.opcional) : [];
   if (empleadores.length > 0 && !tiene220) {
     avisos.push(`La exógena reporta pagos laborales de ${empleadores.map((e) => e.nombre).join(', ')}, pero no has subido su certificado 220: los ingresos y retenciones de trabajo quedarán en $0 y el cálculo estará incompleto.`);
+  }
+  const revision = revisarCertificados220(
+    documentos.flatMap((d) => (d.tipo === 'certificado_220' ? [d.datos] : [])),
+    2025,
+  );
+  if (revision.duplicados.length > 0) {
+    avisos.push('Subiste el mismo certificado 220 más de una vez: lo contamos una sola vez.');
+  }
+  if (revision.deOtroAnio.length > 0) {
+    avisos.push('Hay certificados 220 de otro año: no los usamos. Sube el de 2025.');
   }
   if (avisos.length === 0) {
     return null;
@@ -227,24 +246,33 @@ function ListaActivos() {
   );
 }
 
+/** Con la exógena de otra persona el resultado sería de otra persona: no se calcula. */
+function exogenaDeOtraPersona(): string | null {
+  const { documentos, declarante } = useDeclaracion.getState();
+  const exogena = documentos.find((d) => d.tipo === 'exogena');
+  const deLaExogena = exogena?.tipo === 'exogena' ? (exogena.exogena.identificacionConsultante ?? '') : '';
+  const delTitular = declarante.identificacion.replace(/\D/g, '');
+  return deLaExogena && delTitular && deLaExogena !== delTitular
+    ? `La exógena es de la cédula ${deLaExogena}, no del titular. Sube la exógena del titular para calcular.`
+    : null;
+}
+
 async function liquidar(): Promise<ResultadoDeclaracion | { error: string }> {
   const estado = useDeclaracion.getState();
-  const exogena = estado.documentos.find((d) => d.tipo === 'exogena');
-  const insumos: InsumosPerfil = {
-    anioGravable: 2025,
-    exogena: exogena?.tipo === 'exogena' ? exogena.exogena : { anioGravable: 2025, topes: { ingresos: 0, patrimonio: 0, consumoTarjetas: 0, movimientos: 0, compras: 0 }, filas: [] },
-    certificados220: estado.documentos.flatMap((d) => (d.tipo === 'certificado_220' ? [d.datos] : [])),
-    certificadosBancarios: estado.documentos.flatMap((d) => (d.tipo === 'certificado_bancario' ? [d.datos] : [])),
-    respuestas: estado.respuestas,
-  };
   try {
-    return await enviarLiquidacion(insumos);
+    return await enviarLiquidacion({
+      ...insumosDelEstado(estado),
+      identificacion: estado.declarante.identificacion,
+      seccionalDian: estado.respuestas.seccionalDian,
+    });
   } catch {
     return { error: 'Error de conexión al calcular.' };
   }
 }
 
-async function enviarLiquidacion(insumos: InsumosPerfil): Promise<ResultadoDeclaracion | { error: string }> {
+async function enviarLiquidacion(
+  insumos: InsumosPerfil & { identificacion?: string; seccionalDian?: string | undefined },
+): Promise<ResultadoDeclaracion | { error: string }> {
   const respuesta = await fetch('/api/liquidar', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

@@ -8,6 +8,7 @@ import type {
   HonorariosInput,
   PerfilFiscal,
   RentasCapitalInput,
+  RentasNoLaboralesInput,
   RentasPensionesInput,
 } from '@turenta/motor-fiscal';
 import type {
@@ -23,6 +24,7 @@ import {
 import { comprasFacturaElectronicaConBeneficio, saldoAFavorAnterior } from '../exogena/interpretar';
 import { pensionesSinCertificado } from '../exogena/pensiones-sin-certificado';
 
+import { revisarCertificados220 } from './certificados-del-anio';
 import { consolidarPorEntidad } from './consolidar-bancarios';
 
 import type { RespuestasEntrevista } from './respuestas';
@@ -44,17 +46,14 @@ export interface InsumosPerfil {
 export function construirPerfilFiscal(insumos: InsumosPerfil): PerfilFiscal {
   const { respuestas } = insumos;
   const bancarios = consolidarPorEntidad(insumos.certificadosBancarios);
+  const { validos: certificados220 } = revisarCertificados220(insumos.certificados220, insumos.anioGravable);
   return {
     anioGravable: insumos.anioGravable,
-    certificadosLaborales: insumos.certificados220.filter((c) => !esCertificadoSoloPension(c)).map(aCertificadoLaboral),
+    certificadosLaborales: certificados220.filter((c) => !esCertificadoSoloPension(c)).map(aCertificadoLaboral),
     honorarios: armarHonorarios(respuestas),
     rentasCapital: armarRentasCapital(insumos.exogena, bancarios, respuestas),
-    rentasNoLaborales: {
-      ingresosBrutos: respuestas.ingresosNoLaborales ?? 0,
-      costosYGastos: respuestas.costosNoLaborales ?? 0,
-      retencionFuente: 0,
-    },
-    rentasPensiones: armarPensiones(insumos.exogena, insumos.certificados220, respuestas),
+    rentasNoLaborales: armarNoLaborales(respuestas),
+    rentasPensiones: armarPensiones(insumos.exogena, certificados220, respuestas),
     deducciones: armarDeducciones(respuestas),
     aportesVoluntarios: armarAportesVoluntarios(respuestas),
     comprasFacturaElectronica: comprasFacturaElectronicaConBeneficio(insumos.exogena),
@@ -64,6 +63,14 @@ export function construirPerfilFiscal(insumos: InsumosPerfil): PerfilFiscal {
     dividendos: armarDividendos(respuestas),
     comparacionPatrimonial: armarComparacion(respuestas),
     historial: armarHistorial(insumos.exogena, respuestas),
+  };
+}
+
+function armarNoLaborales(r: RespuestasEntrevista): RentasNoLaboralesInput {
+  return {
+    ingresosBrutos: r.ingresosNoLaborales ?? 0,
+    costosYGastos: r.costosNoLaborales ?? 0,
+    retencionFuente: r.retencionNoLaborales ?? 0,
   };
 }
 

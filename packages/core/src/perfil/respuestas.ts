@@ -55,6 +55,8 @@ export interface RespuestasEntrevista {
   ingresosNoLaborales?: number;
   /** Costos y gastos procedentes de esos ingresos, con soporte. */
   costosNoLaborales?: number;
+  /** Retención en la fuente certificada sobre esos ingresos (casilla 132). */
+  retencionNoLaborales?: number;
   /** Activos que no vienen de certificados: bienes personales, CxC, saldos confirmados. */
   activosManuales: { descripcion: string; valor: number }[];
   deudas: number;
@@ -69,6 +71,12 @@ export interface RespuestasEntrevista {
   aporteVoluntarioPensionObligatoria?: number;
   /** Casilla 31 de la declaración anterior; habilita la comparación patrimonial (art. 236). */
   patrimonioLiquidoAnterior?: number;
+  /** Código de la dirección seccional del RUT (casilla 12): algunas tuvieron plazos especiales. */
+  seccionalDian?: string;
+  /** Art. 640: 1 = presentó tarde una declaración de renta en los dos años anteriores; 0 = no. */
+  extemporaneaUltimosDosAnios?: number;
+  /** Art. 640: 1 = esa presentación tardía fue en el último año; 0 = no. */
+  extemporaneaUltimoAnio?: number;
   /** Causas justificativas del incremento patrimonial (art. 239): herencias, préstamos, valorizaciones. */
   justificacionesPatrimoniales?: number;
 

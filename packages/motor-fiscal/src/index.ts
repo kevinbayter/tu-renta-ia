@@ -6,6 +6,7 @@ export { impuestoTabla241 } from './liquidacion/tabla-241';
 export { calcularAnticipo, porcentajeAnticipo } from './liquidacion/anticipo';
 export { porcentajeCesantiasExentas } from './depuracion/rentas-trabajo';
 export { fechaVencimiento, ultimosDosDigitos } from './calendario/vencimientos';
+export { mesesDeRetardo } from './liquidacion/sancion-extemporaneidad';
 export { actividadEconomicaSugerida } from './formulario210/actividad-economica';
 export type { ConstantesAnio, RangoTarifa, TramoCesantias } from './constantes/tipos';
 export type {
@@ -28,6 +29,7 @@ export type {
   PatrimonioInput,
   ActivoPatrimonial,
   HistorialInput,
+  PresentacionInput,
 } from './modelo/tipos';
 export type {
   ResultadoDeclaracion,

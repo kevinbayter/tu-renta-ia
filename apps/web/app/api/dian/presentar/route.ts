@@ -93,13 +93,18 @@ function recordarBorrador(resultado: ResultadoPresentacion, solicitud: Solicitud
   return registrarBorradorDian(usuarioId, solicitud.titular, solicitud.anioGravable, numero).catch(() => undefined);
 }
 
-function guardar(resultado: ResultadoPresentacion, solicitud: SolicitudConexionDian, usuarioId: string): Promise<void> {
+/**
+ * Ya está presentada en la DIAN: perder el registro aquí haría que TuRenta
+ * ofreciera presentarla otra vez. Se reintenta y el navegador la guarda también.
+ */
+async function guardar(resultado: ResultadoPresentacion, solicitud: SolicitudConexionDian, usuarioId: string): Promise<void> {
   const presentacion = {
     numeroFormulario: resultado.numeroFormulario ?? '',
     presentadaEn: resultado.presentadaEn ?? new Date().toISOString(),
     nombreAcuse: resultado.acuse?.nombreArchivo ?? '',
   };
-  return registrarPresentacion(usuarioId, solicitud.titular, solicitud.anioGravable, presentacion).catch(() => undefined);
+  const registrar = () => registrarPresentacion(usuarioId, solicitud.titular, solicitud.anioGravable, presentacion);
+  await registrar().catch(() => registrar()).catch(() => undefined);
 }
 
 function aFin(resultado: ResultadoPresentacion): Record<string, unknown> {

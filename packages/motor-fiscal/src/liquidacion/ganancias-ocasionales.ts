@@ -41,8 +41,9 @@ export function liquidarGananciasOcasionales(
     depurarVentas(ventasGo, c),
     depurarHerencias(entrada.herencias, c),
     sumar(entrada.premios, (p) => Math.max(0, p.valor)),
+    // La retención de las ventas cortas también se descuenta: cambia la cédula, no el anticipo pagado.
     redondearMil(
-      sumar(ventasGo, (v) => Math.max(0, v.retencionFuente)) +
+      sumar(entrada.ventas, (v) => Math.max(0, v.retencionFuente)) +
         sumar(entrada.premios, (p) => Math.max(0, p.retencionFuente)),
     ),
     ventasCortas,
@@ -134,13 +135,16 @@ interface DepuracionHerencias {
   exentas: number;
 }
 
-/** Exenciones del art. 307, concurrentes: por tipo de bien y luego por beneficiario. */
+/**
+ * Exenciones del art. 307, concurrentes: por tipo de bien y luego por beneficiario.
+ * Cada beneficio cubre solo su propia base: las 3.250 UVT del legitimario no se
+ * extienden a donaciones de terceros, que tienen el 20% del numeral 4.
+ */
 function depurarHerencias(herencias: HerenciaDonacionInput[], c: ConstantesAnio): DepuracionHerencias {
   const ingresos = sumar(herencias, (h) => Math.max(0, h.valor));
   const porBien = sumar(herencias, (h) => exencionPorTipoDeBien(h, c));
-  const baseRestante = ingresos - porBien;
-  const legitimario = exencionLegitimario(herencias, baseRestante, c);
-  const noLegitimario = exencionNoLegitimario(herencias, baseRestante - legitimario, c);
+  const legitimario = exencionLegitimario(herencias, c);
+  const noLegitimario = exencionNoLegitimario(herencias, c);
   return { ingresos, exentas: porBien + legitimario + noLegitimario };
 }
 
@@ -155,34 +159,29 @@ function exencionPorTipoDeBien(h: HerenciaDonacionInput, c: ConstantesAnio): num
   return 0;
 }
 
+/** Lo que queda de cada asignación después de la exención por tipo de bien. */
+function restante(h: HerenciaDonacionInput, c: ConstantesAnio): number {
+  return Math.max(0, h.valor) - exencionPorTipoDeBien(h, c);
+}
+
 /** Num. 3 art. 307: primeras 3.250 UVT de las asignaciones del cónyuge/legitimario. */
-function exencionLegitimario(
-  herencias: HerenciaDonacionInput[],
-  baseRestante: number,
-  c: ConstantesAnio,
-): number {
-  if (!herencias.some((h) => h.esLegitimarioOConyuge)) {
-    return 0;
-  }
-  return Math.max(0, Math.min(baseRestante, c.gananciaOcasional.exencionPorBeneficiarioUvt * c.uvt));
+function exencionLegitimario(herencias: HerenciaDonacionInput[], c: ConstantesAnio): number {
+  const base = sumar(
+    herencias.filter((h) => h.esLegitimarioOConyuge),
+    (h) => restante(h, c),
+  );
+  return Math.max(0, Math.min(base, c.gananciaOcasional.exencionPorBeneficiarioUvt * c.uvt));
 }
 
 /** Num. 4 art. 307: 20% de lo recibido por no legitimarios y donaciones, tope 1.625 UVT. */
-function exencionNoLegitimario(
-  herencias: HerenciaDonacionInput[],
-  baseRestante: number,
-  c: ConstantesAnio,
-): number {
-  const recibido = sumar(
+function exencionNoLegitimario(herencias: HerenciaDonacionInput[], c: ConstantesAnio): number {
+  const base = sumar(
     herencias.filter((h) => !h.esLegitimarioOConyuge),
-    (h) => Math.max(0, h.valor),
+    (h) => restante(h, c),
   );
-  if (recibido === 0) {
-    return 0;
-  }
-  const veintePorCiento = recibido * c.gananciaOcasional.exencionNoLegitimarioPorcentaje;
+  const veintePorCiento = base * c.gananciaOcasional.exencionNoLegitimarioPorcentaje;
   const tope = c.gananciaOcasional.exencionNoLegitimarioTopeUvt * c.uvt;
-  return Math.max(0, Math.min(baseRestante, veintePorCiento, tope));
+  return Math.max(0, Math.min(veintePorCiento, tope));
 }
 
 interface FechaSimple {

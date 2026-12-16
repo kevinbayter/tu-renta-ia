@@ -21,7 +21,7 @@ const RAIL: Record<PasoWizard, TarjetaRail[]> = {
         'Te dice si estás obligado a declarar según los topes reportados.',
         'Detecta si el archivo es de otra persona antes de que sea un problema.',
       ],
-      nota: 'La IA organiza y lee; el impuesto lo calcula siempre un motor auditado.',
+      nota: 'La IA organiza y lee; el impuesto lo calcula siempre un motor determinista.',
     },
     {
       titulo: 'Consejos antes de subir tu archivo',

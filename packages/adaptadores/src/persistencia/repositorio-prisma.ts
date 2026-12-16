@@ -144,8 +144,18 @@ export class RepositorioPrisma implements RepositorioPort {
     await this.prisma.declaracion.deleteMany({ where: { id: declaracionId, usuarioId } });
   }
 
+  /**
+   * Supresión total: la evidencia de autorizaciones sobrevive solo como huella
+   * del texto, alcances y fechas, sin cédula, IP ni navegador de nadie.
+   */
   async eliminarUsuario(usuarioId: string): Promise<void> {
-    await this.prisma.usuario.delete({ where: { id: usuarioId } });
+    await this.prisma.$transaction([
+      this.prisma.autorizacionDian.updateMany({
+        where: { operadorUsuarioId: usuarioId },
+        data: { titularIdentificacion: 'suprimido', ip: '', userAgent: '', motivoFallo: '' },
+      }),
+      this.prisma.usuario.delete({ where: { id: usuarioId } }),
+    ]);
   }
 
   async listarPersonas(usuarioId: string): Promise<PersonaAdministrada[]> {

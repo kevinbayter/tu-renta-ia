@@ -73,6 +73,8 @@ export {
   type PreferenciasUsuario,
 } from './perfil/preferencias';
 export { construirPerfilFiscal, type InsumosPerfil } from './perfil/construir-perfil';
+export { liquidarConPresentacion, type DatosPresentacion as DatosPresentacionDeclaracion } from './perfil/presentacion';
+export { revisarCertificados220, type RevisionCertificados220 } from './perfil/certificados-del-anio';
 export { progresoDeclaracion, type ProgresoDeclaracion } from './declaracion/progreso';
 export { clasificarResultado, type EstadoResultado } from './declaracion/clasificacion';
 export {

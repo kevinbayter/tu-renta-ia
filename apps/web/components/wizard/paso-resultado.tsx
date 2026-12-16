@@ -124,6 +124,11 @@ function CifraPrincipal({ resultado, parcial }: { resultado: ResultadoDeclaracio
         {formatearPesos(cifra)}
       </p>
       <p className="mt-2 text-xs text-texto-suave">Año gravable 2025 · Formulario 210</p>
+      {!esSaldoAFavor && (resultado.liquidacion.sanciones ?? 0) > 0 && (
+        <p className="mt-2 text-xs text-texto-suave">
+          Incluye la sanción por presentar tarde. Al pagar, el banco suma los intereses de mora de los días de retraso.
+        </p>
+      )}
     </div>
   );
 }
@@ -167,6 +172,7 @@ function Desglose({ resultado }: { resultado: ResultadoDeclaracion }) {
       : []),
     ['Retenciones que ya te hicieron', -l.retenciones],
     ['Saldo a favor del año pasado', -l.saldoFavorAnterior],
+    ...((l.sanciones ?? 0) > 0 ? ([['Sanción por presentar tarde', l.sanciones]] as [string, number][]) : []),
   ];
   return (
     <details open className="mt-4 rounded-2xl border border-borde bg-card p-4">

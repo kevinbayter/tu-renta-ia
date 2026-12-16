@@ -33,8 +33,13 @@ export function hashDelTexto(texto: string): string {
 }
 
 /** Hash of what the screen showed: recomputed server-side, never trusted from the client. */
-export function hashAutorizacion(titular: string, alcances: AlcanceAutorizacion[]): string {
-  return hashDelTexto(serializarAutorizacion(textoAutorizacion(titular, alcances)));
+export function hashAutorizacion(titular: string, alcances: AlcanceAutorizacion[], enNombreDeOtro = false): string {
+  return hashDelTexto(serializarAutorizacion(textoAutorizacion(titular, alcances, enNombreDeOtro)));
+}
+
+/** El texto serializado empieza por "version: vN". */
+function versionDelTexto(texto: string): string {
+  return /^version: (\S+)/.exec(texto)?.[1] ?? 'desconocida';
 }
 
 interface FilaEvidencia {
@@ -92,14 +97,15 @@ export class EvidenciaAutorizacionPrisma implements EvidenciaAutorizacionPort {
     autorizacion: AutorizacionDian,
     huella: HuellaPeticion,
   ): Promise<{ id: string }> {
-    const texto = textoAutorizacion(autorizacion.titularIdentificacion, autorizacion.alcances);
+    // Se guarda la huella del texto que la persona aceptó, no una reconstrucción:
+    // la redacción cambia cuando se opera en nombre de otro.
     return this.prisma.autorizacionDian.create({
       data: {
         operadorUsuarioId: autorizacion.operadorUsuarioId,
         titularIdentificacion: autorizacion.titularIdentificacion,
         alcances: autorizacion.alcances,
-        versionTexto: texto.version,
-        textoHash: hashDelTexto(serializarAutorizacion(texto)),
+        versionTexto: versionDelTexto(autorizacion.textoAceptado),
+        textoHash: hashDelTexto(autorizacion.textoAceptado),
         otorgadaEn: autorizacion.otorgadaEn,
         expiraEn: autorizacion.expiraEn,
         ip: huella.ip,

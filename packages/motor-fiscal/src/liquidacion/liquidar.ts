@@ -35,18 +35,24 @@ export function liquidar(
   );
 }
 
-function conSaldos(
-  parcial: Omit<ResultadoLiquidacion, 'saldoFavorAnterior' | 'anticipoLiquidadoAnterior' | 'saldoAPagar' | 'totalSaldoAFavor'>,
-  neto: number,
-  historial: HistorialInput,
-): ResultadoLiquidacion {
+type Saldos = 'saldoFavorAnterior' | 'anticipoLiquidadoAnterior' | 'saldoAPagarPorImpuesto' | 'sanciones' | 'saldoAPagar' | 'totalSaldoAFavor';
+
+function conSaldos(parcial: Omit<ResultadoLiquidacion, Saldos>, neto: number, historial: HistorialInput): ResultadoLiquidacion {
   return {
     ...parcial,
     saldoFavorAnterior: historial.saldoFavorAnioAnterior,
     anticipoLiquidadoAnterior: historial.anticipoLiquidadoAnioAnterior,
+    saldoAPagarPorImpuesto: Math.max(0, neto),
+    sanciones: 0,
     saldoAPagar: Math.max(0, neto),
     totalSaldoAFavor: Math.max(0, -neto),
   };
+}
+
+/** Casillas 135 a 137: la sanción suma al saldo a pagar o resta del saldo a favor. */
+export function conSanciones(l: ResultadoLiquidacion, sanciones: number): ResultadoLiquidacion {
+  const neto = l.saldoAPagarPorImpuesto - l.totalSaldoAFavor + sanciones;
+  return { ...l, sanciones, saldoAPagar: Math.max(0, neto), totalSaldoAFavor: Math.max(0, -neto) };
 }
 
 function calcularNeto(

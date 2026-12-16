@@ -14,7 +14,7 @@ import type {
 } from '@turenta/core';
 
 import { declaracionPresentadaDelAnio, descargarDeclaracionPresentada } from './declaraciones-muisca';
-import { diligenciarBorrador210, llegarAFirma210 } from './diligenciar-210-muisca';
+import { avisaSinFirma, diligenciarBorrador210, llegarAFirma210 } from './diligenciar-210-muisca';
 import { descargarReporteExogena } from './exogena-muisca';
 import { firmarYPresentar, presentarFirmada } from './firmar-210-muisca';
 import { clasificarError, detalleDeError, fallo } from './motivos-fallo';
@@ -196,14 +196,30 @@ async function yaPresentada(
 ): Promise<ResultadoPresentacion | null> {
   alProgresar?.({ etapa: 'verificando', mensaje: 'Revisando si ya está presentada en la DIAN' });
   const inicio = pagina.url();
-  const presentada = await declaracionPresentadaDelAnio(pagina, anioGravable, esperaMs).catch(() => null);
-  if (!presentada) {
-    await devolverAlInicio(pagina, inicio, esperaMs);
-    return null;
-  }
+  const presentada = await declaracionPresentadaDelAnio(pagina, anioGravable, esperaMs).catch(() => SIN_CONSULTA);
+  const sinFirma = presentada === SIN_CONSULTA && (await avisaSinFirma(pagina).catch(() => false));
   await devolverAlInicio(pagina, inicio, esperaMs);
-  return conAcuse(presentada, presentada.archivo);
+  if (presentada === SIN_CONSULTA) {
+    return sinFirma ? SIN_FIRMA_ELECTRONICA : NO_SE_PUDO_CONFIRMAR;
+  }
+  return presentada ? conAcuse(presentada, presentada.archivo) : null;
 }
+
+/** Sin firma el portal no abre el 210: ni presentada puede estar, ni se puede presentar. */
+const SIN_FIRMA_ELECTRONICA: ResultadoPresentacion = {
+  exito: false,
+  motivoFallo: 'sin_firma_electronica',
+  detalle: 'La cuenta no tiene firma electrónica vigente',
+};
+
+const SIN_CONSULTA = 'sin_consulta' as const;
+
+/** Si no se puede mirar la lista, no se sigue: presentar dos veces no se deshace. */
+const NO_SE_PUDO_CONFIRMAR: ResultadoPresentacion = {
+  exito: false,
+  motivoFallo: 'portal_no_disponible',
+  detalle: 'No pudimos confirmar en la DIAN si ya estaba presentada; no seguimos para no presentarla dos veces',
+};
 
 function conAcuse(presentada: Presentada, pdf: ResultadoDescarga | null): ResultadoPresentacion {
   return {

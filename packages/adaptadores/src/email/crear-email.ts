@@ -9,7 +9,7 @@ import { EmailSmtpAdapter } from './email-smtp';
  * Factory de correo desde variables de entorno. Prioridad:
  *   1) Brevo (BREVO_API_KEY) — API HTTP transaccional
  *   2) SMTP genérico (EMAIL_SMTP_HOST) — Gmail/Resend/SendGrid/Mailtrap
- *   3) Consola (dev) — imprime el código en el log
+ *   3) Consola (solo fuera de producción) — imprime el código en el log
  * Cambiar de proveedor = cambiar env vars, cero cambios de código.
  */
 export function crearEmailDesdeEnv(env: Record<string, string | undefined>): EmailPort {
@@ -18,7 +18,14 @@ export function crearEmailDesdeEnv(env: Record<string, string | undefined>): Ema
     return brevo;
   }
   const smtp = crearSmtp(env);
-  return smtp ?? new EmailConsolaAdapter();
+  if (smtp) {
+    return smtp;
+  }
+  // En producción el código de acceso iría a parar al log: mejor no arrancar.
+  if (env['NODE_ENV'] === 'production') {
+    throw new Error('Correo sin configurar: define BREVO_API_KEY o EMAIL_SMTP_HOST para producción');
+  }
+  return new EmailConsolaAdapter();
 }
 
 function crearBrevo(env: Record<string, string | undefined>): EmailPort | null {

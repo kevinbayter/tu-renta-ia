@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 const INCLUIDO = [
   'Declaraciones ilimitadas (propias y de otras personas)',
-  'Lectura de documentos con IA y doble verificación',
+  'Lectura de documentos con IA, confirmada por ti',
   'Motor de cálculo determinista validado contra declaraciones reales',
   'Borrador en el formato oficial 210 de la DIAN',
   'Guía paso a paso para presentar y calendario de vencimientos',

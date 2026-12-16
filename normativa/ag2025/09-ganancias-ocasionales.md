@@ -29,6 +29,14 @@ de subir loterías al 30% se hundió con la reforma de dic-2025).
 4. **20%** de lo recibido por no legitimarios y de donaciones, máx. **1.625 UVT**.
 5. Libros, ropas, utensilios y mobiliario del causante.
 
+Cada beneficio cubre solo su base (corregido 2026-12-15): las 3.250 UVT del numeral 3 son
+para asignaciones por causa de muerte a legitimarios y cónyuge; las donaciones entre vivos
+y lo que reciben no legitimarios y legatarios van al 20% del numeral 4 (Concepto DIAN
+49410 de 2014). El motor no extiende el numeral 3 a una donación de un tercero.
+
+La retención de una venta con menos de dos años de posesión (renta ordinaria) también va a
+la casilla 132.
+
 ## Art. 311-1 — venta de casa/apartamento de habitación (duda RESUELTA)
 
 Texto vigente (mod. art. 31, Ley 2277):

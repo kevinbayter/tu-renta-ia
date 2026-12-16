@@ -7,13 +7,16 @@ import {
 } from '@turenta/core';
 
 import { accesoDe, guardarSiProcede, marcarUso, olvidarSiCaduco } from './acceso-guardado';
+import { insumosDelEstado } from '@/lib/insumos';
 import {
   obtenerConexionDian,
   obtenerEvidenciaDian,
   obtenerLimitadorDian,
   obtenerRepositorio,
 } from '@/server/composicion';
+import { liquidarEnServidor } from '@/server/liquidacion';
 
+import type { DocumentoProcesado } from '@/lib/tipos';
 import type {
   AlcanceAutorizacion,
   DatosDiligenciamiento,
@@ -43,24 +46,45 @@ const GENEROS: GeneroDian[] = ['1', '2', '3', '4', '6'];
 
 export type CasillasGuardadas = { casillas: Record<string, number>; numeroFormulario?: string } | { error: string };
 
-/** The engine's boxes of the saved return for that taxpayer and year. */
+/**
+ * The engine's boxes, recomputed here from the saved inputs: what gets filed is
+ * what the engine calculates today, never figures sent by the browser. If they
+ * differ from what the user last saw, they must recalculate and review first.
+ */
 export async function casillasGuardadas(usuarioId: string, titular: string, anio: number): Promise<CasillasGuardadas> {
   const repositorio = obtenerRepositorio();
   const resumen = (await repositorio.listarDeclaraciones(usuarioId)).find(
     (d) => d.titular.identificacion === titular && d.anioGravable === anio,
   );
   const estado = resumen ? ((await repositorio.cargarDeclaracion(usuarioId, resumen.id)) as EstadoGuardado | null) : null;
-  const casillas = estado?.resultado?.casillas;
-  if (!casillas) {
+  const vistas = estado?.resultado?.casillas;
+  if (!estado?.respuestas || !vistas) {
     return { error: 'Primero calcula y guarda la declaración en TuRenta.' };
   }
-  const casos = estado.respuestas ? detectarCasosNoSoportados(estado.respuestas) : [];
+  const casos = detectarCasosNoSoportados(estado.respuestas);
+  if (casos.length > 0) {
+    return { error: `Declaración incompleta: ${casos.map((c) => c.etiqueta).join('; ')}` };
+  }
+  const casillas = recalcular(estado as EstadoGuardado & { respuestas: RespuestasEntrevista }, titular);
+  if (!mismasCasillas(casillas, vistas)) {
+    return { error: 'Las cifras cambiaron desde que las revisaste. Vuelve a calcular la declaración y revísala antes de presentarla.' };
+  }
   const borrador = estado.borradorDian?.numeroFormulario;
-  const conocido = borrador ? { numeroFormulario: borrador } : {};
-  return casos.length > 0 ? { error: `Declaración incompleta: ${casos.map((c) => c.etiqueta).join('; ')}` } : { casillas, ...conocido };
+  return borrador ? { casillas, numeroFormulario: borrador } : { casillas };
+}
+
+function recalcular(estado: EstadoGuardado & { respuestas: RespuestasEntrevista }, titular: string): Record<string, number> {
+  const insumos = insumosDelEstado({ documentos: estado.documentos ?? [], respuestas: estado.respuestas });
+  return liquidarEnServidor(insumos, titular, estado.respuestas.seccionalDian).resultado.casillas;
+}
+
+function mismasCasillas(a: Record<string, number>, b: Record<string, number>): boolean {
+  const claves = new Set([...Object.keys(a), ...Object.keys(b)]);
+  return [...claves].every((c) => (a[c] ?? 0) === (b[c] ?? 0));
 }
 
 interface EstadoGuardado {
+  documentos?: DocumentoProcesado[];
   resultado?: { casillas?: Record<string, number> };
   respuestas?: RespuestasEntrevista;
   borradorDian?: { numeroFormulario?: string };
@@ -128,23 +152,34 @@ async function conEvidencia(
   accion: Accion,
 ): Promise<ResultadoDiligenciamiento> {
   const ALCANCE = ALCANCE_DE[accion];
-  const alcances = solicitud.alcancesAceptados.includes(ALCANCE) ? solicitud.alcancesAceptados : [ALCANCE];
-  const texto = textoAutorizacion(solicitud.titular, alcances, solicitud.enNombreDeOtro);
-  const autorizacion = crearAutorizacion(
-    { titularIdentificacion: solicitud.titular, operadorUsuarioId: usuarioId, alcances, textoAceptado: serializarAutorizacion(texto) },
-    new Date(),
-  );
+  // Solo lo que la persona aceptó en pantalla: nunca se completa un alcance que no vio.
+  if (!solicitud.alcancesAceptados.includes(ALCANCE)) {
+    return { exito: false, motivoFallo: 'desconocido', detalle: 'Falta tu autorización para esta operación' };
+  }
+  const autorizacion = autorizacionAceptada(solicitud, usuarioId);
   if (!permiteAlcance(autorizacion, ALCANCE, new Date())) {
     return { exito: false, motivoFallo: 'desconocido', detalle: 'La autorización no incluye diligenciar la declaración' };
   }
   const evidencia = obtenerEvidenciaDian();
   const { id } = await evidencia.registrarAutorizacion(autorizacion, huella);
   const resultado = await operar(solicitud, datos, usuarioId, accion, alProgresar);
-  const desenlace = resultado.exito
+  await evidencia.cerrarAutorizacion(id, desenlaceDe(resultado), new Date()).catch(() => null);
+  return resultado;
+}
+
+function autorizacionAceptada(solicitud: SolicitudConexionDian, usuarioId: string) {
+  const alcances = solicitud.alcancesAceptados;
+  const texto = textoAutorizacion(solicitud.titular, alcances, solicitud.enNombreDeOtro);
+  return crearAutorizacion(
+    { titularIdentificacion: solicitud.titular, operadorUsuarioId: usuarioId, alcances, textoAceptado: serializarAutorizacion(texto) },
+    new Date(),
+  );
+}
+
+function desenlaceDe(resultado: ResultadoDiligenciamiento) {
+  return resultado.exito
     ? ({ resultado: 'exitosa' } as const)
     : ({ resultado: 'fallida', motivoFallo: `${resultado.motivoFallo ?? 'desconocido'}: ${resultado.detalle ?? ''}`.slice(0, 200) } as const);
-  await evidencia.cerrarAutorizacion(id, desenlace, new Date()).catch(() => null);
-  return resultado;
 }
 
 async function operar(

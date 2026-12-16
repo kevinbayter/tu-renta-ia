@@ -24,7 +24,8 @@ describe('cédula de dividendos (art. 242)', () => {
     expect(d.impuestoGravados35).toBe(35_000_000);
     expect(d.netoGravadosATabla).toBe(65_000_000);
     expect(d.baseParaTabla).toBe(65_000_000);
-    expect(d.descuento).toBe(0);
+    // Instructivo casilla 124: base 107 + 108 − 118 = 65M; (65M − 54.280.910) × 19% → 2.037.000.
+    expect(d.descuento).toBe(2_037_000);
   });
 });
 
@@ -66,12 +67,15 @@ describe('integración con la declaración', () => {
     const impuestoTabla = impuestoTabla241(113_000_000, AG2025);
     expect(r.liquidacion.impuestoSobreRentaLiquida).toBe(impuestoTabla);
     expect(r.liquidacion.impuestoDividendosGravados).toBe(7_000_000);
-    expect(r.liquidacion.descuentos.porDividendos).toBe(8_687_000);
-    expect(r.liquidacion.impuestoNetoRenta).toBe(impuestoTabla + 7_000_000 - 8_687_000);
+    // Base 107 + 108 − 118 = 113M; (113M − 54.280.910) × 19% = 11.156.627 → 11.157.000.
+    expect(r.liquidacion.descuentos.porDividendos).toBe(11_157_000);
+    expect(r.liquidacion.impuestoNetoRenta).toBe(impuestoTabla + 7_000_000 - 11_157_000);
     expect(r.liquidacion.retenciones).toBe(6_857_000);
     expect(r.casillas['107']).toBe(100_000_000);
     expect(r.casillas['108']).toBe(20_000_000);
+    expect(r.casillas['118']).toBe(7_000_000);
     expect(r.casillas['121']).toBe(impuestoTabla + 7_000_000);
+    expect(r.casillas['124']).toBe(11_157_000);
   });
 
   it('sin dividendos nada cambia frente al comportamiento previo', () => {

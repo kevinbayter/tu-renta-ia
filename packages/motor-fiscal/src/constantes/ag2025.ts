@@ -126,4 +126,21 @@ export const AG2025: ConstantesAnio = {
     '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-16', '2026-10-19',
     '2026-10-20', '2026-10-21', '2026-10-22', '2026-10-23', '2026-10-26',
   ],
+
+  // Decreto 1226 de 2026 (sismo del 10-ago): domicilio fiscal a esa fecha en estas
+  // seccionales, terminaciones 01 a 26 (normativa/ag2025/03-calendario.md).
+  plazosEspeciales: [
+    {
+      seccionales: ['01', '05', '10', '15', '16', '17', '18', '21', '35'],
+      calendario: [
+        '2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30', '2026-11-03',
+        '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-09', '2026-11-10',
+        '2026-11-11', '2026-11-12', '2026-11-13',
+        ...Array.from({ length: 37 }, () => null),
+      ],
+    },
+  ],
+
+  // Resolución DIAN 000238 de 2025: UVT 2026, año en que se declara el AG2025.
+  uvtAnioDeclaracion: 52_374,
 };

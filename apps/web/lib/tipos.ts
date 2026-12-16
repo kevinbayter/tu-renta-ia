@@ -49,6 +49,7 @@ export const RESPUESTAS_INICIALES: RespuestasEntrevista = {
   retencionArrendamientos: 0,
   ingresosNoLaborales: 0,
   costosNoLaborales: 0,
+  retencionNoLaborales: 0,
   activosManuales: [],
   deudas: 0,
   declaracionesPrevias: 0,

@@ -4,7 +4,8 @@ import { depurarDividendos } from './depuracion/dividendos';
 import { depurarPensiones } from './depuracion/pensiones';
 import { mapearCasillas } from './formulario210/casillas';
 import { liquidarGananciasOcasionales } from './liquidacion/ganancias-ocasionales';
-import { liquidar } from './liquidacion/liquidar';
+import { conSanciones, liquidar } from './liquidacion/liquidar';
+import { sancionExtemporaneidad } from './liquidacion/sancion-extemporaneidad';
 import { compararPatrimonio } from './patrimonio/comparacion';
 import { redondearMil } from './redondeo';
 
@@ -24,7 +25,7 @@ export function liquidarDeclaracion(perfil: PerfilFiscal): ResultadoDeclaracion 
   // Art. 331 E.T. (Ley 2277/2022): la tarifa del 241 se aplica a la SUMA de cédulas.
   const rentaLiquidaGravable =
     cedulaGeneral.rentaLiquidaGravable + cedulaPensiones.rentaLiquidaGravable + dividendos.baseParaTabla;
-  const liquidacion = liquidar(
+  const sinSanciones = liquidar(
     rentaLiquidaGravable,
     calcularRetenciones(perfil) + gananciasOcasionales.retenciones + dividendos.retencionFuente,
     perfil.historial,
@@ -33,6 +34,8 @@ export function liquidarDeclaracion(perfil: PerfilFiscal): ResultadoDeclaracion 
     gananciasOcasionales.impuesto,
     dividendos,
   );
+  const ingresosBrutos = ingresosBrutosTotales(cedulaGeneral, cedulaPensiones, dividendos, gananciasOcasionales);
+  const liquidacion = conSancionDeExtemporaneidad(perfil, sinSanciones, ingresosBrutos);
   return armarResultado(perfil, { gananciasOcasionales, dividendos, cedulaGeneral, cedulaPensiones, rentaLiquidaGravable, liquidacion });
 }
 
@@ -90,6 +93,34 @@ function conVentasCortoPlazo(perfil: PerfilFiscal, go: ResultadoGananciasOcasion
       costosYGastos: base.costosYGastos + cortas.costos,
     },
   };
+}
+
+function conSancionDeExtemporaneidad(
+  perfil: PerfilFiscal,
+  l: ResultadoDeclaracion['liquidacion'],
+  ingresosBrutos: number,
+): ResultadoDeclaracion['liquidacion'] {
+  const sancion = sancionExtemporaneidad(perfil.presentacion, {
+    impuestoACargo: l.totalImpuestoACargo,
+    ingresosBrutos,
+    saldoAFavor: l.totalSaldoAFavor,
+  });
+  return conSanciones(l, sancion);
+}
+
+/** Ingresos brutos del período (todas las cédulas y ganancias ocasionales), base del art. 641. */
+function ingresosBrutosTotales(
+  cedula: ResultadoDeclaracion['cedulaGeneral'],
+  pensiones: ResultadoDeclaracion['cedulaPensiones'],
+  dividendos: ResultadoDividendos,
+  go: ResultadoGananciasOcasionales,
+): number {
+  const general =
+    cedula.trabajo.ingresosBrutos +
+    cedula.honorarios.ingresosBrutos +
+    cedula.capital.ingresosBrutos +
+    cedula.noLaborales.ingresosBrutos;
+  return general + pensiones.ingresosBrutos + dividendos.noGravados + dividendos.gravados + go.ingresos;
 }
 
 function calcularPatrimonio(perfil: PerfilFiscal): {

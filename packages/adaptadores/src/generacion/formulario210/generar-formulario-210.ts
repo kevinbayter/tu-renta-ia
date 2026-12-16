@@ -42,7 +42,7 @@ function dibujarMontos(pagina: PDFPage, fuente: PDFFont, casillas: Record<string
   for (const [casilla, posicion] of Object.entries(CASILLAS_210)) {
     // Fidelidad DIAN: las casillas sin valor calculado se muestran en 0, como en el formulario real.
     const valor = casillas[casilla] ?? 0;
-    const texto = formatearMonto(valor);
+    const texto = textoDeCasilla(casilla, valor);
     const ancho = fuente.widthOfTextAtSize(texto, FUENTE_VALORES);
     pagina.drawText(texto, {
       x: posicion.xDerecha - ancho,
@@ -123,6 +123,16 @@ function dibujarMarcaBorrador(pagina: PDFPage, fuenteBold: PDFFont): void {
     font: fuenteBold,
     color: VERDE,
   });
+}
+
+/** La 140 no es un valor: es una marca cuando los costos superan el 60% de los ingresos. */
+const MARCA_COSTOS = '140';
+
+function textoDeCasilla(casilla: string, valor: number): string {
+  if (casilla === MARCA_COSTOS) {
+    return valor > 0 ? 'X' : '';
+  }
+  return formatearMonto(valor);
 }
 
 function formatearMonto(valor: number): string {

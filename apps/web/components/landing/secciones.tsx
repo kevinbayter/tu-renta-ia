@@ -77,7 +77,7 @@ const DIFERENCIALES = [
     icono: 'cerebro',
     titulo: 'La IA lee, tú decides',
     detalle:
-      'La inteligencia artificial extrae los datos de tus PDF con doble verificación y te los muestra. El impuesto lo calcula código auditado — nunca un modelo de IA.',
+      'La inteligencia artificial extrae los datos de tus PDF y te los muestra para que los confirmes. El impuesto lo calcula código determinista — nunca un modelo de IA.',
   },
   {
     icono: 'candado',

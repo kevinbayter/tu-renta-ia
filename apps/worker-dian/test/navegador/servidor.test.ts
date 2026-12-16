@@ -91,7 +91,7 @@ describe('worker aislado de conexión con la DIAN', () => {
   });
 
   it('una ruta desconocida no filtra nada ni revienta', async () => {
-    const respuesta = await pedir('/dian/presentar', PETICION_VALIDA);
+    const respuesta = await pedir('/dian/inexistente', PETICION_VALIDA);
     expect(respuesta.status).toBe(404);
   });
 

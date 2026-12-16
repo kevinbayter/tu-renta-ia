@@ -10,6 +10,8 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 
+import { CASILLAS_210 } from '../../src/generacion/formulario210/coordenadas-ag2025';
+
 import { DATOS_210 } from './ayudas-muisca';
 import { DECLARACIONES_FICTICIAS, TITULAR_FICTICIO } from './fixtures/datos-ficticios';
 
@@ -328,20 +330,22 @@ function puertoDe(servidor: Server): number {
 }
 
 /**
- * PDF real (pdf-lib) con las cifras del borrador: el robot lo lee para
- * verificar sin recorrer el formulario, igual que hace con el del portal.
+ * PDF real (pdf-lib) con las cifras del borrador, cada una en el sitio de su
+ * casilla como en el PDF de MUISCA: el robot lo lee igual que el del portal.
  */
 async function pdfDelBorrador(borrador: Record<string, string> | null): Promise<Uint8Array> {
   const { PDFDocument, StandardFonts } = await import('pdf-lib');
   const documento = await PDFDocument.create();
   const fuente = await documento.embedFont(StandardFonts.Helvetica);
-  const pagina = documento.addPage();
-  pagina.drawText(`Declaracion 210 ${Object.values(borrador ?? {}).join(' ')}`.slice(0, 900), {
-    x: 20,
-    y: 700,
-    size: 8,
-    font: fuente,
-  });
+  const pagina = documento.addPage([612, 792]);
+  for (const [casilla, valor] of Object.entries(borrador ?? {})) {
+    const sitio = CASILLAS_210[casilla];
+    const texto = Number(valor).toLocaleString('en-US');
+    if (sitio) {
+      const x = sitio.xDerecha + 1 - fuente.widthOfTextAtSize(texto, 8);
+      pagina.drawText(texto, { x, y: sitio.y + 1, size: 8, font: fuente });
+    }
+  }
   return documento.save();
 }
 

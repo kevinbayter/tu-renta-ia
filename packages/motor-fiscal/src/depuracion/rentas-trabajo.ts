@@ -12,6 +12,10 @@ export interface DepuracionTrabajo {
   deduccionDependientes: number;
   deduccionPrepagada: number;
   deduccionIntereses: number;
+  /** Casilla 38: solo intereses de vivienda (ICETEX va con las demás en la 39). */
+  deduccionInteresesVivienda: number;
+  /** GMF que no cupo en rentas de capital y se imputa aquí (art. 115). */
+  deduccionGmf: number;
   totalDeduccionesImputables: number;
   cesantiasExentas: number;
   afcExenta: number;
@@ -25,12 +29,13 @@ export function depurarRentasTrabajo(
   deducciones: DeduccionesInput,
   c: ConstantesAnio,
   aportes?: AportesVoluntariosInput,
+  gmfImputable = 0,
 ): DepuracionTrabajo {
   const ingresosBrutos = redondearMil(sumarIngresos(certificados));
   const incrngoAporteVoluntarioRais = calcularIncrngoVoluntarioRais(ingresosBrutos, aportes, c);
   const incrngo = redondearMil(sumarAportesObligatorios(certificados)) + incrngoAporteVoluntarioRais;
   const rentaLiquida = ingresosBrutos - incrngo;
-  const imputables = calcularDeduccionesImputables(ingresosBrutos, deducciones, c);
+  const imputables = calcularDeduccionesImputables(ingresosBrutos, deducciones, c, gmfImputable);
   const baseExentas = rentaLiquida - imputables.totalDeduccionesImputables;
   const exentas = calcularRentasExentas(certificados, baseExentas, ingresosBrutos, aportes, c);
   return {
@@ -73,6 +78,8 @@ interface DeduccionesImputables {
   deduccionDependientes: number;
   deduccionPrepagada: number;
   deduccionIntereses: number;
+  deduccionInteresesVivienda: number;
+  deduccionGmf: number;
   totalDeduccionesImputables: number;
 }
 
@@ -80,15 +87,19 @@ function calcularDeduccionesImputables(
   ingresosBrutos: number,
   deducciones: DeduccionesInput,
   c: ConstantesAnio,
+  gmfImputable: number,
 ): DeduccionesImputables {
   const deduccionDependientes = calcularDeduccionDependientes387(ingresosBrutos, deducciones, c);
   const deduccionPrepagada = calcularDeduccionPrepagada(deducciones, c);
-  const deduccionIntereses = calcularDeduccionIntereses(deducciones, c);
+  const intereses = calcularDeduccionIntereses(deducciones, c);
+  const deduccionGmf = redondearMil(Math.max(0, gmfImputable));
   return {
     deduccionDependientes,
     deduccionPrepagada,
-    deduccionIntereses,
-    totalDeduccionesImputables: deduccionDependientes + deduccionPrepagada + deduccionIntereses,
+    deduccionIntereses: intereses.total,
+    deduccionInteresesVivienda: intereses.vivienda,
+    deduccionGmf,
+    totalDeduccionesImputables: deduccionDependientes + deduccionPrepagada + intereses.total + deduccionGmf,
   };
 }
 
@@ -146,10 +157,10 @@ function calcularDeduccionPrepagada(d: DeduccionesInput, c: ConstantesAnio): num
   return redondearMil(Math.min(d.pagosMedicinaPrepagada, topeAnual));
 }
 
-function calcularDeduccionIntereses(d: DeduccionesInput, c: ConstantesAnio): number {
-  const vivienda = Math.min(d.interesesVivienda, c.interesesVivienda.topeAnualUvt * c.uvt);
+function calcularDeduccionIntereses(d: DeduccionesInput, c: ConstantesAnio): { vivienda: number; total: number } {
+  const vivienda = redondearMil(Math.min(d.interesesVivienda, c.interesesVivienda.topeAnualUvt * c.uvt));
   const icetex = Math.min(d.interesesIcetex, c.interesesIcetex.topeAnualUvt * c.uvt);
-  return redondearMil(vivienda + icetex);
+  return { vivienda, total: redondearMil(vivienda + icetex) };
 }
 
 export function porcentajeCesantiasExentas(promedioMensual: number, c: ConstantesAnio): number {

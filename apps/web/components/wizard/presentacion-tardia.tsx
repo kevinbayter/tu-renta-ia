@@ -32,7 +32,7 @@ export function PresentacionTardia() {
   }
   return (
     <div className="mt-4 space-y-3 rounded-2xl border border-borde bg-card p-4">
-      <p className="font-semibold">Tu declaración venció el {vence}</p>
+      <p className="font-semibold">Tu declaración venció el {fechaLegible(vence)}</p>
       <p className="text-xs text-texto-suave">
         Se puede presentar igual. Si estabas obligado a declarar, incluimos la sanción por extemporaneidad.
       </p>
@@ -72,6 +72,10 @@ function vencimiento(identificacion: string, seccional: string | undefined): str
     return null;
   }
   return fechaVencimiento(identificacion, obtenerConstantes(2025), seccional);
+}
+
+function fechaLegible(iso: string): string {
+  return new Date(`${iso}T12:00:00`).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 function Pregunta(props: { texto: string; valor: number | undefined; alCambiar: (valor: number) => void }) {

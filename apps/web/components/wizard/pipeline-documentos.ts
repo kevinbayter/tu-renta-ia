@@ -50,9 +50,9 @@ export const useSubidas = create<EstadoSubidas>((set) => ({
   fallarEnSegundoPlano: (aviso) => set({ avisoSegundoPlano: aviso }),
 }));
 
-/** 401 en pleno wizard = sesión expirada: al login con retorno. */
+/** 401 en pleno wizard = sesión expirada: al login con retorno, recargando para soltar el estado. */
 export function irAIngresar(): { error: string } {
-  window.location.assign('/ingresar?siguiente=/declaracion');
+  window.location.assign(new URL('/ingresar?siguiente=/declaracion', window.location.origin));
   return { error: 'Tu sesión expiró. Ingresa de nuevo para continuar.' };
 }
 

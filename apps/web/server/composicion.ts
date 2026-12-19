@@ -3,9 +3,11 @@ import {
   crearEmailDesdeEnv,
   crearLlmDesdeEnv,
   BovedaCredencialesPrisma,
+  crearPasarelaDesdeEnv,
   EvidenciaAutorizacionPrisma,
   ExtractorCertificados,
   LimitadorDian,
+  PagosPrisma,
   RepositorioPrisma,
 } from '@turenta/adaptadores';
 
@@ -15,6 +17,8 @@ import type {
   EmailPort,
   EvidenciaAutorizacionPort,
   LlmPort,
+  PagosPort,
+  PasarelaPagosPort,
   RepositorioPort,
 } from '@turenta/core';
 
@@ -90,4 +94,24 @@ export function obtenerBovedaDian(): BovedaCredencialesPort {
 export function obtenerLimitadorDian(): LimitadorDian {
   limitadorDian ??= new LimitadorDian();
   return limitadorDian;
+}
+
+let pagos: PagosPort | undefined;
+let pasarela: PasarelaPagosPort | null | undefined;
+
+export function obtenerPagos(): PagosPort {
+  const url = process.env.DATABASE_URL;
+  if (!url) {
+    throw new Error('DATABASE_URL no configurada');
+  }
+  pagos ??= PagosPrisma.desdeUrl(url);
+  return pagos;
+}
+
+/** null si Wompi no está configurado: entonces no se cobra. */
+export function obtenerPasarela(): PasarelaPagosPort | null {
+  if (pasarela === undefined) {
+    pasarela = crearPasarelaDesdeEnv(process.env);
+  }
+  return pasarela;
 }

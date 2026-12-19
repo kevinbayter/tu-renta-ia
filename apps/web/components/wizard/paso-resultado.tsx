@@ -5,6 +5,7 @@ import { Info, TriangleAlert } from 'lucide-react';
 
 import { BotonDescargarBorrador, GuiaPresentacion } from './guia-presentacion';
 import { LlevarALaDian } from '@/components/dian/llevar-a-la-dian';
+import { PagoDeclaracion, usePagoDeclaracion } from '@/components/pagos/pago-declaracion';
 import { useDeclaracion } from '@/lib/store';
 import { formatearPesos } from '@/lib/tipos';
 
@@ -15,6 +16,7 @@ export function PasoResultado() {
   const resultado = useDeclaracion((s) => s.resultado);
   const respuestas = useDeclaracion((s) => s.respuestas);
   const irAPaso = useDeclaracion((s) => s.irAPaso);
+  const pago = usePagoDeclaracion(resultado?.anioGravable ?? 2025);
   if (!resultado) {
     return (
       <section>
@@ -28,14 +30,16 @@ export function PasoResultado() {
   const casos = detectarCasosNoSoportados(respuestas);
   const advertencias = detectarAdvertencias(respuestas);
   const incompleta = casos.length > 0;
+  const bloqueada = pago.cobro && !pago.pagado;
   return (
     <section aria-label="Resultado">
       {incompleta && <AvisoIncompleta casos={casos} />}
       {advertencias.length > 0 && <AvisoAdvertencias advertencias={advertencias} />}
       <CifraPrincipal resultado={resultado} parcial={incompleta} />
-      {!incompleta && <BotonDescargarBorrador resultado={resultado} />}
+      {!incompleta && bloqueada && <PagoDeclaracion precio={pago.precio} anioGravable={resultado.anioGravable} />}
+      {!incompleta && !bloqueada && <BotonDescargarBorrador resultado={resultado} />}
       <Desglose resultado={resultado} />
-      {!incompleta && <LlevarALaDian resultado={resultado} />}
+      {!incompleta && !bloqueada && <LlevarALaDian resultado={resultado} />}
       {!incompleta && <GuiaPresentacion resultado={resultado} />}
       <Casillas resultado={resultado} />
       <button

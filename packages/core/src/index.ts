@@ -159,3 +159,13 @@ export {
   type CredencialGuardada,
   type AccesoGuardado,
 } from './puertos/boveda-credenciales-port';
+export {
+  type EstadoPago,
+  type OrdenDePago,
+  type PagoNuevo,
+  type PagoRegistrado,
+  type PagosPort,
+  type PasarelaPagosPort,
+  type TransaccionPasarela,
+} from './puertos/pagos-port';
+export { pesosACentavos, referenciaDePago, siguienteEstado } from './pagos/cobro';

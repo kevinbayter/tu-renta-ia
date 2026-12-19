@@ -154,6 +154,7 @@ export class RepositorioPrisma implements RepositorioPort {
         where: { operadorUsuarioId: usuarioId },
         data: { titularIdentificacion: 'suprimido', ip: '', userAgent: '', motivoFallo: '' },
       }),
+      this.prisma.pago.updateMany({ where: { usuarioId }, data: { titularIdentificacion: 'suprimido' } }),
       this.prisma.usuario.delete({ where: { id: usuarioId } }),
     ]);
   }

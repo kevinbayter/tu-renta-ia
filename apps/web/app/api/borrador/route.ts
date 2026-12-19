@@ -8,6 +8,7 @@ import { NextResponse } from 'next/server';
 import { nombreArchivoBorrador } from '@/lib/nombre-borrador';
 import { obtenerRepositorio } from '@/server/composicion';
 import { liquidarEnServidor, mismasCasillas } from '@/server/liquidacion';
+import { cobroActivo, faltaPago } from '@/server/pagos';
 import { leerSesion } from '@/server/sesion';
 
 import type { InsumosPerfil } from '@turenta/core';
@@ -22,6 +23,18 @@ const RUTAS_PLANTILLA = [
   join(process.cwd(), '../../packages/adaptadores/plantillas/formulario-210-ag2025.pdf'),
   join(process.cwd(), 'plantillas/formulario-210-ag2025.pdf'),
 ];
+
+/** Con cobro activo, el PDF es parte de lo que se paga: exige sesión y pago de ese titular y año. */
+async function pagoDeLaDescarga(cuerpo: CuerpoBorrador): Promise<string | null> {
+  if (!cobroActivo()) {
+    return null;
+  }
+  const sesion = await leerSesion().catch(() => null);
+  if (!sesion) {
+    return 'Inicia sesión para descargar tu declaración.';
+  }
+  return faltaPago(sesion.usuarioId, cuerpo.declarante.identificacion, cuerpo.insumos.anioGravable);
+}
 
 /** Actividad "borrador descargado" (si hay sesión); nunca rompe la descarga. */
 async function registrarDescarga(anioGravable: number): Promise<void> {
@@ -66,6 +79,10 @@ async function generarDescarga(cuerpo: CuerpoBorrador): Promise<Response> {
       { error: `Declaración incompleta: ${casos.map((c) => c.etiqueta).join('; ')}` },
       { status: 422 },
     );
+  }
+  const pago = await pagoDeLaDescarga(cuerpo);
+  if (pago) {
+    return NextResponse.json({ error: pago }, { status: 402 });
   }
   const { resultado, vencimiento } = liquidarEnServidor(cuerpo.insumos, cuerpo.declarante.identificacion);
   if (!mismasCasillas(resultado.casillas, cuerpo.casillasRevisadas)) {

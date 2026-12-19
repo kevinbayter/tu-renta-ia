@@ -33,6 +33,8 @@ export {
   limiteDeRetencion,
   ANIOS_RETENCION_EVIDENCIA,
 } from './persistencia/evidencia-autorizacion-prisma';
+export { PagosPrisma } from './persistencia/pagos-prisma';
+export { PasarelaWompi, crearPasarelaDesdeEnv, type ConfigWompi } from './pagos/pasarela-wompi';
 export {
   BovedaCredencialesPrisma,
   limiteDeInactividad,

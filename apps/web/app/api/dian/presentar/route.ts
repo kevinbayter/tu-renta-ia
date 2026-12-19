@@ -6,6 +6,7 @@ import { casillasGuardadas, datosDelFormulario, presentarEnLaDian } from '@/serv
 import { huellaDe, leerCuerpo, titularDelCuerpo, validarSolicitud } from '@/server/dian/peticion';
 import { registrarBorradorDian, registrarPresentacion } from '@/server/dian/presentacion-guardada';
 import { verificarTitularidad } from '@/server/dian/titularidad';
+import { faltaPago } from '@/server/pagos';
 import { responderEnFlujo } from '@/server/flujo-ndjson';
 import { leerSesion } from '@/server/sesion';
 
@@ -55,6 +56,10 @@ async function preparar(
   const formulario = datosDelFormulario(cuerpo);
   if (ajena !== null || formulario === null) {
     return { rechazo: respuesta({ mensaje: ajena ?? 'Indica el género y la actividad económica del RUT' }, ajena ? 403 : 400) };
+  }
+  const pago = await faltaPago(usuarioId, solicitud.titular, solicitud.anioGravable);
+  if (pago) {
+    return { rechazo: respuesta({ mensaje: pago }, 402) };
   }
   const guardadas = await casillasGuardadas(usuarioId, solicitud.titular, solicitud.anioGravable);
   if ('error' in guardadas) {

@@ -25,6 +25,7 @@ model Usuario {
   actividades    Actividad[]
   notificaciones Notificacion[]
   autorizacionesDian AutorizacionDian[]
+  pagos              Pago[]
   credencialesDian   CredencialDian[]
 }
 
@@ -157,4 +158,24 @@ model Declaracion {
 
   @@unique([usuarioId, titularIdentificacion, anioGravable])
   @@index([usuarioId, actualizadaEn])
+}
+
+/// Cobro por declaración (titular + año) a través de la pasarela de pagos.
+model Pago {
+  id                    String   @id @default(uuid())
+  /// Null si el usuario borró su cuenta: el registro contable sobrevive sin datos personales.
+  usuarioId             String?
+  usuario               Usuario? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  titularIdentificacion String
+  anioGravable          Int
+  referencia            String   @unique
+  montoCentavos         Int
+  /// pendiente | aprobado | rechazado | anulado | error
+  estado                String   @default("pendiente")
+  transaccionId         String   @default("")
+  medio                 String   @default("")
+  creadoEn              DateTime @default(now())
+  actualizadoEn         DateTime @updatedAt
+
+  @@index([usuarioId, titularIdentificacion, anioGravable])
 }
